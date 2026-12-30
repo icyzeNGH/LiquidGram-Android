@@ -168,9 +168,47 @@ public final class LiquidGlassBridge {
     public static int dialogListScrimColor() {
         int base = Theme.getColor(Theme.key_windowBackgroundWhite);
         if (LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
-            return Theme.multAlpha(base, 0.08f);
+            return 0x00000000;
         }
         return base;
+    }
+
+    public static boolean isBubbleGlassEnabled() {
+        LiquidGramConfig cfg = LiquidGramConfig.get();
+        return cfg.isLiveWallpaperEverywhere() || cfg.isLiveWallpaperInChats();
+    }
+
+    private static final android.graphics.Paint glassBubbleBasePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Paint glassBubbleTintPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Paint glassBubbleStrokePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    /** Draws a multi-layer LiquidGlass bubble (base frosted glass + tint + rim stroke) using exact bubble path. */
+    public static void drawGlassBubble(org.telegram.ui.ActionBar.MessageDrawable md, Canvas canvas, boolean out, boolean selected, float cellAlpha) {
+        float a = Math.max(0f, Math.min(1f, cellAlpha));
+        if (a <= 0.01f) return;
+
+        // 1. Frosted contrast base so white bubble text stays readable over bright silk wallpapers.
+        int baseRgb = Theme.isCurrentThemeDark() ? 0xFF101B2F : 0xFFF2F6FF;
+        int baseAlpha = Math.round((Theme.isCurrentThemeDark() ? 118 : 205) * a); // ~46% dark base on dark theme
+        glassBubbleBasePaint.setStyle(android.graphics.Paint.Style.FILL);
+        glassBubbleBasePaint.setColor(ColorUtils.setAlphaComponent(baseRgb, Math.max(1, baseAlpha)));
+        md.draw(canvas, glassBubbleBasePaint);
+
+        // 2. Accent-tinted glass layer (own bubbles) or soft glass sheen (peer bubbles).
+        glassBubbleTintPaint.setStyle(android.graphics.Paint.Style.FILL);
+        if (out) {
+            int accent = LiquidGramConfig.get().getAccentColor();
+            glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(accent, Math.round((selected ? 0.56f : 0.42f) * a * 255f)));
+        } else {
+            glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round(0.06f * a * 255f)));
+        }
+        md.draw(canvas, glassBubbleTintPaint);
+
+        // 3. Glass rim highlight stroke around the exact bubble outline (with tail).
+        glassBubbleStrokePaint.setStyle(android.graphics.Paint.Style.STROKE);
+        glassBubbleStrokePaint.setStrokeWidth(AndroidUtilities.dp(1f));
+        glassBubbleStrokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round((selected ? 0.42f : 0.24f) * a * 255f)));
+        md.draw(canvas, glassBubbleStrokePaint);
     }
 
     public static boolean isTabsGlassEnabled() {

@@ -614,6 +614,10 @@ public class MessageDrawable extends Drawable {
         if (!isOut && isCompact() && !renderingBackgroundCache) {
             return;
         }
+        if (paintToUse == null && !renderingBackgroundCache && org.telegram.messenger.liquidgram.LiquidGlassBridge.isBubbleGlassEnabled()) {
+            org.telegram.messenger.liquidgram.LiquidGlassBridge.drawGlassBubble(this, canvas, isOut, isSelected, alpha / 255f);
+            return;
+        }
         Rect bounds = getBounds();
         if (!shouldRemoveMessageTail() && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
             Drawable background = getBackgroundDrawable();
