@@ -5,6 +5,7 @@ import android.graphics.RectF;
 
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
@@ -172,9 +173,34 @@ public final class LiquidGlassBridge {
         return base;
     }
 
+    public static boolean isTabsGlassEnabled() {
+        return LiquidGramConfig.get().isLiveWallpaperEverywhere();
+    }
+
+    private static final android.graphics.Paint tabsPillPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Paint tabsPillStroke = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final RectF tabsPillRect = new RectF();
+
+    public static void drawTabsGlassPill(Canvas canvas, float w, float h) {
+        try {
+            float l = AndroidUtilities.dp(9), r = w - AndroidUtilities.dp(9);
+            float t = AndroidUtilities.dp(9), b = h - AndroidUtilities.dp(9);
+            if (r <= l || b <= t) return;
+            tabsPillRect.set(l, t, r, b);
+            tabsPillPaint.setShader(null);
+            tabsPillPaint.setColor(0x4D101B30); // ~30% dark frosted glass over live wallpaper
+            canvas.drawRoundRect(tabsPillRect, AndroidUtilities.dp(16), AndroidUtilities.dp(16), tabsPillPaint);
+            tabsPillStroke.setStyle(android.graphics.Paint.Style.STROKE);
+            tabsPillStroke.setStrokeWidth(AndroidUtilities.dp(1f));
+            tabsPillStroke.setColor(0x38FFFFFF);
+            canvas.drawRoundRect(tabsPillRect, AndroidUtilities.dp(16), AndroidUtilities.dp(16), tabsPillStroke);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static int filterTabTextColor(int original, boolean active) {
-        if (LiquidGramConfig.get().isLiveWallpaperEverywhere() && isFullGlass()) {
-            return active ? 0xFFFFFFFF : 0xE0FFFFFF;
+        if (LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            return active ? 0xFFFFFFFF : 0xE6FFFFFF;
         }
         return original;
     }

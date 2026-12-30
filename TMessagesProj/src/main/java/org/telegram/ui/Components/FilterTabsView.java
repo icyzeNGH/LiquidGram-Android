@@ -1718,7 +1718,31 @@ public class FilterTabsView extends FrameLayout {
     }
 
     @Override
+    public void setBackground(android.graphics.drawable.Drawable background) {
+        if (org.telegram.messenger.liquidgram.LiquidGlassBridge.isTabsGlassEnabled()) {
+            super.setBackground(null);
+        } else {
+            super.setBackground(background);
+        }
+    }
+
+    @Override
+    public void setBackgroundColor(int color) {
+        if (org.telegram.messenger.liquidgram.LiquidGlassBridge.isTabsGlassEnabled()) {
+            super.setBackground(null);
+        } else {
+            super.setBackgroundColor(color);
+        }
+    }
+
+    @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (org.telegram.messenger.liquidgram.LiquidGlassBridge.isTabsGlassEnabled()) {
+            if (getBackground() != null) {
+                super.setBackground(null);
+            }
+            org.telegram.messenger.liquidgram.LiquidGlassBridge.drawTabsGlassPill(canvas, getWidth(), getHeight());
+        }
         canvas.save();
         canvas.clipPath(clipPath);
         super.dispatchDraw(canvas);
