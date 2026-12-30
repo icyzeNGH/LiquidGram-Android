@@ -429,6 +429,18 @@ public class BlurredBackgroundProviderImpl {
 
     public static int solveSrcColor(int bgColor, int outColor, float alpha) {
         alpha = MathUtils.clamp(alpha, 0, 1);
+        if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            float ga = org.telegram.messenger.liquidgram.LiquidGlassBridge.glassAlpha(alpha);
+            return android.graphics.Color.argb(Math.round(ga * 255f), android.graphics.Color.red(bgColor), android.graphics.Color.green(bgColor), android.graphics.Color.blue(bgColor));
+        }
+        if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            float ga = org.telegram.messenger.liquidgram.LiquidGlassBridge.glassAlpha(alpha);
+            return android.graphics.Color.argb(Math.round(ga * 255f), android.graphics.Color.red(bgColor), android.graphics.Color.green(bgColor), android.graphics.Color.blue(bgColor));
+        }
+        if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            float ga = org.telegram.messenger.liquidgram.LiquidGlassBridge.glassAlpha(alpha);
+            return android.graphics.Color.argb(Math.round(ga * 255f), android.graphics.Color.red(bgColor), android.graphics.Color.green(bgColor), android.graphics.Color.blue(bgColor));
+        }
 
         // Edge cases
         if (alpha <= 0f) {

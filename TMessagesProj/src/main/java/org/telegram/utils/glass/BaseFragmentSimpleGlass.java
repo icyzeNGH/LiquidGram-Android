@@ -188,11 +188,11 @@ public class BaseFragmentSimpleGlass {
 
         glassBlurredFadeDrawable.setDirection(GlassFadeDirection.TOP);
         glassBlurredFadeDrawable.setOverlayColorSource(glassBackgroundSourceColor);
-        glassBlurredFadeDrawable.setOverlayAlpha(160);
+        glassBlurredFadeDrawable.setOverlayAlpha(org.telegram.messenger.liquidgram.LiquidGlassBridge.headerFadeOverlayAlpha(160));
         glassBlurredFadeDrawable.setMaskRange(gradientRangeMask);
         glassBlurredFadeDrawable.setOverlayRange(gradientRangeFade);
 
-        glassBlurredFadeDrawable.setOverlayOnlyAlpha(210);
+        glassBlurredFadeDrawable.setOverlayOnlyAlpha(org.telegram.messenger.liquidgram.LiquidGlassBridge.headerFadeOverlayAlpha(210));
         glassBlurredFadeDrawable.setOverlayOnlyRange(gradientRangeFallback);
         glassBlurredFadeDrawable.setGradientProfile(GlassUiHelper.HEADER_FADE_ALPHAS, GlassUiHelper.HEADER_FADE_POSITIONS);
 
@@ -221,11 +221,11 @@ public class BaseFragmentSimpleGlass {
 
         glassBlurredFadeDrawable.setDirection(GlassFadeDirection.BOTTOM);
         glassBlurredFadeDrawable.setOverlayColorSource(glassBackgroundSourceColor);
-        glassBlurredFadeDrawable.setOverlayAlpha(160);
+        glassBlurredFadeDrawable.setOverlayAlpha(org.telegram.messenger.liquidgram.LiquidGlassBridge.headerFadeOverlayAlpha(160));
         glassBlurredFadeDrawable.setMaskRange(gradientRangeMask);
         glassBlurredFadeDrawable.setOverlayRange(gradientRangeFade);
 
-        glassBlurredFadeDrawable.setOverlayOnlyAlpha(210);
+        glassBlurredFadeDrawable.setOverlayOnlyAlpha(org.telegram.messenger.liquidgram.LiquidGlassBridge.headerFadeOverlayAlpha(210));
         glassBlurredFadeDrawable.setOverlayOnlyRange(gradientRangeFallback);
 
         glassEngine.registerDrawable(view, glassBlurredFadeDrawable);

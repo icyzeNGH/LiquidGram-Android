@@ -225,15 +225,6 @@ public class LiquidWallpaperEngine {
     }
 
     /** Called on the UI thread by an active wallpaper view ticker. */
-    public synchronized Bitmap getCaptureBitmapSnapshot() {
-        return captureBitmap;
-    }
-
-    public synchronized Paint getBitmapPaint() {
-        ensureShaders();
-        return bitmapPaint;
-    }
-
     public void tickFrame(LiquidWallpaperView sourceView) {
         try {
             frameCounter++;
@@ -309,6 +300,15 @@ public class LiquidWallpaperEngine {
         }
     }
 
+    public synchronized Bitmap getCaptureBitmapSnapshot() {
+        return captureBitmap;
+    }
+
+    public synchronized Paint getBitmapPaint() {
+        ensureShaders();
+        return bitmapPaint;
+    }
+
     private void drawContent(Canvas canvas, float l, float t, float w, float h, String type, LiquidWallpaperView view) {
         if ("video".equals(type) || "gif".equals(type)) {
             Bitmap frame = captureBitmap;
@@ -321,9 +321,8 @@ public class LiquidWallpaperEngine {
                     int sy1 = Math.max(0, Math.min(frame.getHeight() - 1, Math.round(clip.top / rh * frame.getHeight())));
                     int sx2 = Math.max(sx1 + 1, Math.min(frame.getWidth(), Math.round(clip.right / rw * frame.getWidth())));
                     int sy2 = Math.max(sy1 + 1, Math.min(frame.getHeight(), Math.round(clip.bottom / rh * frame.getHeight())));
-                    Rect src = new Rect(sx1, sy1, sx2, sy2);
                     dstRect.set(clip.left, clip.top, clip.right, clip.bottom);
-                    canvas.drawBitmap(frame, src, dstRect, bitmapPaint);
+                    canvas.drawBitmap(frame, new Rect(sx1, sy1, sx2, sy2), dstRect, bitmapPaint);
                     return;
                 }
             }

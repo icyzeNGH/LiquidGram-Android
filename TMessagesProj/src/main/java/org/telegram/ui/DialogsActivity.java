@@ -980,8 +980,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || (!org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass() && !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider))) {
-                if (org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass() && org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            boolean lgGlass = org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()
+                    && org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass();
+            if (!lgGlass && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider))) {
+                if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
                     org.telegram.messenger.liquidgram.LiquidGlassBridge.drawWallpaperIntoCapture(canvas, DialogsActivity.this.fragmentView);
                     int keep = blurScrimPaint.getAlpha();
                     blurScrimPaint.setAlpha(Math.round(255 * org.telegram.messenger.liquidgram.LiquidGramConfig.get().getGlassTintAlpha()));
@@ -13277,7 +13279,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 super.dispatchDraw(canvas);
-                if (searchTabsView != null || communityId != 0) {
+                if ((searchTabsView != null || communityId != 0) && !org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
                     final int h = dp(36 + 7 + 7 + 4);
                     final int t = actionBar.getMeasuredHeight()
                         + dp(ADDITIONAL_LIST_HEIGHT_DP)
@@ -13291,7 +13293,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     gradientDrawable.draw(canvas);
                 }
 
-                if (navigationBarHeight > dp(32)) {
+                if (navigationBarHeight > dp(32) && !org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
                     gradientDrawable2.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhite), 0.9f));
                     gradientDrawable2.setBounds(0, getMeasuredHeight() - navigationBarHeight, getMeasuredWidth(), getMeasuredHeight());
                     gradientDrawable2.draw(canvas);

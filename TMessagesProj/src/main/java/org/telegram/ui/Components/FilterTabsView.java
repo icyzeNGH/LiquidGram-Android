@@ -404,6 +404,9 @@ public class FilterTabsView extends FrameLayout {
                     textPaint.setColor(ColorUtils.blendARGB(color1, color2, animationValue));
                 }
             }
+            textPaint.setColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.filterTabTextColor(textPaint.getColor(), currentTab.id == id1));
+            textPaint.setColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.filterTabTextColor(textPaint.getColor(), currentTab.id == id1));
+            textPaint.setColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.filterTabTextColor(textPaint.getColor(), currentTab.id == id1));
             emojiColorFilter = new PorterDuffColorFilter(textPaint.getColor(), PorterDuff.Mode.SRC_IN);
 
             float counterWidth;

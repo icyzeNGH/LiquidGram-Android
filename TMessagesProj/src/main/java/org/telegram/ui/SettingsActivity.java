@@ -852,7 +852,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(-1, 0xFFE83030, 0xFFE83030, Theme.isCurrentThemeMonet() ? R.drawable.ic_foreground_solid : R.drawable.ic_foreground, getString(R.string.Preferences)));
+        // ExteraGram settings moved inside LiquidGram settings (LiquidGram 0.8.0)
         items.add(SettingCell.Factory.of(100, 0xFF9B72F2, 0xFF6C4CE0, R.drawable.settings_premium, "Настройки LiquidGram", "Темы, LiquidGlass, живые обои, акцент"));
         items.add(SettingCell.Factory.of(101, 0xFF7C5CFC, 0xFF5B3DF0, R.drawable.settings_privacy, "Режим призрака", "Без галочек прочтения и «печатает»", org.telegram.messenger.liquidgram.LiquidGhostMode.isEnabled() ? "ВКЛ" : "ВЫКЛ"));
 

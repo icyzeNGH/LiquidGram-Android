@@ -18,9 +18,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Short built-in live video wallpapers. MP4s are hosted on GitHub Releases (wallpapers-pack-v1)
- * with a Mixkit CDN fallback and bundled preview images inside the APK.
- * Videos are downloaded to a local file BEFORE being applied to MediaPlayer.
+ * Built-in live video wallpapers. Tap applies IMMEDIATELY (cached local file if present,
+ * otherwise direct Mixkit MP4 stream) and downloads the local MP4 in background for offline use.
+ * Preview thumbnails are bundled inside the APK so they always render instantly.
  */
 public final class LiquidBuiltInWallpapers {
 
@@ -29,6 +29,7 @@ public final class LiquidBuiltInWallpapers {
         public final String name;
         public final String tag;
         public final String key;
+        public final String id;
         public final String ghUrl;
         public final String mixkitUrl;
         public final int thumbRes;
@@ -38,19 +39,19 @@ public final class LiquidBuiltInWallpapers {
             this.name = name;
             this.tag = tag;
             this.key = key;
+            this.id = key;
             this.ghUrl = "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/" + key + ".mp4";
             this.mixkitUrl = mixkitUrl;
             this.thumbRes = thumbRes;
         }
 
         public String videoUrl() {
-            return ghUrl;
+            return mixkitUrl;
         }
 
-        public boolean isApplied(String wallpaperUri) {
-            if (wallpaperUri == null) return false;
-            return wallpaperUri.equals(getCachedVideoFile(this).getAbsolutePath())
-                    || wallpaperUri.equals(ghUrl) || wallpaperUri.equals(mixkitUrl);
+        public boolean isAppliedUri(String uri) {
+            return uri != null && (uri.equals(mixkitUrl) || uri.equals(ghUrl)
+                    || uri.equals(getCachedVideoFile(this).getAbsolutePath()));
         }
     }
 
@@ -77,18 +78,14 @@ public final class LiquidBuiltInWallpapers {
     private LiquidBuiltInWallpapers() {
     }
 
-    public static Item findById(String id) {
-        if (id == null) return null;
-        for (Item it : ITEMS) {
-            if (it.key.equals(id)) return it;
-        }
-        return null;
+    public static Item randomItem() {
+        return ITEMS[new java.util.Random().nextInt(ITEMS.length)];
     }
 
     public static Item itemByVideoUrl(String url) {
         if (url == null) return null;
         for (Item it : ITEMS) {
-            if (url.equals(it.ghUrl) || url.equals(it.mixkitUrl)
+            if (url.equals(it.mixkitUrl) || url.equals(it.ghUrl)
                     || url.equals(getCachedVideoFile(it).getAbsolutePath())) {
                 return it;
             }
@@ -96,11 +93,17 @@ public final class LiquidBuiltInWallpapers {
         return null;
     }
 
+    public static boolean isItemActive(Item item) {
+        LiquidGramConfig cfg = LiquidGramConfig.get();
+        String uri = cfg.getWallpaperUri();
+        return "video".equals(cfg.getWallpaperType()) && uri != null
+                && (uri.equals(item.mixkitUrl) || uri.equals(item.ghUrl)
+                    || uri.equals(getCachedVideoFile(item).getAbsolutePath()));
+    }
+
     private static File cacheDir() {
         File dir = new File(ApplicationLoader.applicationContext.getFilesDir(), "maw_video_wallpapers");
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
+        if (!dir.exists()) dir.mkdirs();
         return dir;
     }
 
@@ -117,52 +120,50 @@ public final class LiquidBuiltInWallpapers {
         return downloadingVideos.contains(item.key);
     }
 
-    /** Returns local absolute path for playback, or null when the file has not been downloaded yet. */
+    /** Local cached file path if already downloaded, else the direct MP4 URL (or original content URI). */
     public static String resolvePlaybackSource(String uri) {
-        if (uri == null || uri.isEmpty()) return null;
-        if (uri.startsWith("/")) {
-            return new File(uri).exists() ? uri : null;
-        }
+        if (uri == null || uri.isEmpty()) return uri;
         Item item = itemByVideoUrl(uri);
         if (item != null && isVideoCached(item)) {
             return getCachedVideoFile(item).getAbsolutePath();
         }
-        return uri.startsWith("content:") ? uri : null;
+        return uri;
     }
 
-    public static void applyItem(Item item) {
+    /** Applies wallpaper right now and caches MP4 in background. */
+    public static void applyInstant(final Item item) {
         if (item == null) return;
-        if (isVideoCached(item)) {
-            applyLocal(item);
-            return;
-        }
-        if (!downloadingVideos.add(item.key)) {
-            toast("Уже скачиваю «" + item.name + "»…");
-            return;
-        }
+        LiquidGramConfig cfg = LiquidGramConfig.get();
+        String source = isVideoCached(item) ? getCachedVideoFile(item).getAbsolutePath() : item.mixkitUrl;
+        cfg.setWallpaperVideo(source);
+        cfg.setLiveWallpaperEverywhere(true);
+        LiquidWallpaperEngine.get().refreshAllWallpaperViews();
+        cfg.notifyListeners();
+        downloadVideoIfNeeded(item);
+    }
+
+    /** Compatibility with older callers. */
+    public static void applyItem(Item item) {
+        applyInstant(item);
+    }
+
+    public static void downloadVideoIfNeeded(final Item item) {
+        if (item == null || isVideoCached(item)) return;
+        if (!downloadingVideos.add(item.key)) return;
         LiquidGramConfig.get().notifyListeners();
-        toast("Скачиваю видео-обои «" + item.name + "»…");
         new Thread(() -> {
             boolean ok = downloadToFile(item.ghUrl, item) || downloadToFile(item.mixkitUrl, item);
             downloadingVideos.remove(item.key);
             AndroidUtilities.runOnUIThread(() -> {
-                if (ok && isVideoCached(item)) {
-                    applyLocal(item);
-                    toast("Живые обои включены: " + item.name);
-                } else {
-                    toast("Не удалось скачать «" + item.name + "». Попробуй ещё раз.");
-                    LiquidGramConfig.get().notifyListeners();
+                LiquidGramConfig cfg = LiquidGramConfig.get();
+                // Seamlessly switch to local file when background download finished for the active item.
+                if (ok && item.isAppliedUri(cfg.getWallpaperUri())) {
+                    cfg.setWallpaperVideo(getCachedVideoFile(item).getAbsolutePath());
+                    LiquidWallpaperEngine.get().refreshAllWallpaperViews();
                 }
+                cfg.notifyListeners();
             });
         }).start();
-    }
-
-    private static void applyLocal(Item item) {
-        LiquidGramConfig cfg = LiquidGramConfig.get();
-        cfg.setWallpaperVideo(getCachedVideoFile(item).getAbsolutePath());
-        cfg.setLiveWallpaperEverywhere(true);
-        LiquidWallpaperEngine.get().refreshAllWallpaperViews();
-        cfg.notifyListeners();
     }
 
     private static boolean downloadToFile(String urlStr, Item item) {
@@ -183,9 +184,7 @@ public final class LiquidBuiltInWallpapers {
             FileOutputStream out = new FileOutputStream(part);
             byte[] buf = new byte[65536];
             int n;
-            while ((n = in.read(buf)) != -1) {
-                out.write(buf, 0, n);
-            }
+            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
             out.flush();
             out.close();
             in.close();
@@ -197,23 +196,13 @@ public final class LiquidBuiltInWallpapers {
             File target = getCachedVideoFile(item);
             if (target.exists()) target.delete();
             boolean renamed = part.renameTo(target);
-            if (!renamed) {
-                part.delete();
-            }
+            if (!renamed) part.delete();
             return renamed;
         } catch (Throwable e) {
             FileLog.e("LiquidGram: video download failed " + item.key, e);
             if (part.exists()) part.delete();
             if (c != null) c.disconnect();
             return false;
-        }
-    }
-
-    private static void toast(String text) {
-        try {
-            AndroidUtilities.runOnUIThread(() ->
-                    android.widget.Toast.makeText(ApplicationLoader.applicationContext, text, android.widget.Toast.LENGTH_SHORT).show());
-        } catch (Throwable ignored) {
         }
     }
 
@@ -257,9 +246,6 @@ public final class LiquidBuiltInWallpapers {
     }
 
     public static void loadThumb(final Item item, final ThumbCallback cb) {
-        Bitmap bmp = getThumb(item);
-        if (cb != null) {
-            cb.onLoaded(item.key, bmp);
-        }
+        if (cb != null) cb.onLoaded(item.key, getThumb(item));
     }
 }
