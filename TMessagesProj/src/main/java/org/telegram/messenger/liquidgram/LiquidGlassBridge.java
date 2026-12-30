@@ -1,0 +1,173 @@
+package org.telegram.messenger.liquidgram;
+
+import android.graphics.Canvas;
+import android.graphics.RectF;
+
+import androidx.core.graphics.ColorUtils;
+
+import org.telegram.messenger.LiteMode;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
+import org.telegram.utils.glass.source.GlassSource;
+
+/** Small static bridge called from patched upstream classes. */
+public final class LiquidGlassBridge {
+
+    private LiquidGlassBridge() {
+    }
+
+    public static boolean isFullGlass() {
+        return LiquidGramConfig.get().isFullGlass();
+    }
+
+    /** Replaces high solid tints (~0.76-0.93) of liquid-glass surfaces with LiquidGram's glass tint alpha. */
+    public static float glassAlpha(float originalAlpha) {
+        if (!LiquidGramConfig.get().isFullGlass()) {
+            return originalAlpha;
+        }
+        return LiquidGramConfig.get().getGlassTintAlpha();
+    }
+
+    public static int glassSourceColor(int color) {
+        if (!LiquidGramConfig.get().isFullGlass()) {
+            return color;
+        }
+        return Theme.multAlpha(color, LiquidGramConfig.get().getGlassTintAlpha());
+    }
+
+    /** Keeps window backgrounds translucent so the global live wallpaper shows underneath. */
+    public static int viewBackgroundColor(int key, int color) {
+        if (!LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            return color;
+        }
+        if (key == Theme.key_windowBackgroundWhite || key == Theme.key_windowBackgroundGray
+                || key == Theme.key_dialogBackgroundGray) {
+            return 0x00000000;
+        }
+        return color;
+    }
+
+    public static int sectionCardColor(int color) {
+        if (!LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            return color;
+        }
+        int a = Math.round(LiquidGramConfig.get().getRowAlphaIdle() * 255f);
+        return ColorUtils.setAlphaComponent(color, a);
+    }
+
+    public static IBlur3Capture wrapWallpaperCapture(IBlur3Capture inner, android.view.View contentView) {
+        if (inner == null || inner instanceof LiquidCapture) {
+            return inner;
+        }
+        return new LiquidCapture(inner, contentView);
+    }
+
+    private static class LiquidCapture implements IBlur3Capture {
+        private final IBlur3Capture inner;
+        private final android.view.View contentView;
+
+        LiquidCapture(IBlur3Capture inner, android.view.View contentView) {
+            this.inner = inner;
+            this.contentView = contentView;
+        }
+
+        @Override
+        public void capture(Canvas canvas, RectF position) {
+            try {
+                if (LiquidGramConfig.get().isLiveWallpaperEverywhere()
+                        && LiquidWallpaperEngine.get().getActiveWallpaperView() != null) {
+                    LiquidWallpaperEngine.get().drawWallpaperForCapture(canvas, contentView);
+                }
+            } catch (Throwable ignored) {
+            }
+            inner.capture(canvas, position);
+        }
+    }
+
+    public static GlassSource wrapWallpaperGlassSource(GlassSource original) {
+        if (!LiquidGramConfig.get().isLiveWallpaperInChats()) {
+            return original;
+        }
+        return LiquidWallpaperEngine.get().createLiveGlassSource();
+    }
+
+    private static int sessionCustomAccentId = -1;
+
+    /** Applies LiquidGram's default accent (or custom chosen accent) through Telegram's ThemeAccent pipeline. */
+    public static void applyAccentColor(int color) {
+        LiquidGramConfig.get().setAccentColor(color);
+        try {
+            Theme.ThemeInfo theme = Theme.getCurrentTheme();
+            if (theme != null) {
+                Theme.ThemeAccent accent = theme.getAccent(false);
+                if (accent == null || accent.id != sessionCustomAccentId) {
+                    accent = theme.getAccent(true);
+                    if (accent != null) {
+                        sessionCustomAccentId = accent.id;
+                    }
+                }
+                if (accent != null) {
+                    accent.accentColor = color;
+                    accent.accentColor2 = 0;
+                    accent.myMessagesAccentColor = 0;
+                    accent.backgroundOverrideColor = -1;
+                    accent.backgroundGradientOverrideColor1 = -1;
+                    accent.backgroundGradientOverrideColor2 = -1;
+                    accent.backgroundGradientOverrideColor3 = -1;
+                    Theme.applyTheme(theme);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void ensureDefaultAccent() {
+        // Deliberately a no-op: applying a theme while views attach can crash the UI.
+        // The brand accent is already baked into ThemeColors; custom accents are applied from settings only.
+        LiquidGramConfig cfg = LiquidGramConfig.get();
+        if (!cfg.isDefaultAccentSeeded()) {
+            cfg.setDefaultAccentSeeded(true);
+        }
+    }
+
+    /** Makes direct themed window-background paints transparent while the global live wallpaper is on. */
+    public static int backgroundForLiveWallpaper(int key, int color) {
+        return viewBackgroundColor(key, color);
+    }
+
+    /** Draws the live wallpaper into a capture canvas (contentView coordinates). Returns false when it is off. */
+    public static boolean drawWallpaperIntoCapture(Canvas canvas, android.view.View contentView) {
+        try {
+            if (!LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+                return false;
+            }
+            LiquidWallpaperView view = LiquidWallpaperEngine.get().getActiveWallpaperView();
+            if (view == null) {
+                return false;
+            }
+            LiquidWallpaperEngine.get().drawWallpaperForCapture(canvas, contentView);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static int viewBackgroundColorByValue(int color) {
+        if (!LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            return color;
+        }
+        if (color == Theme.getColor(Theme.key_windowBackgroundWhite)
+                || color == Theme.getColor(Theme.key_windowBackgroundGray)) {
+            return 0x00000000;
+        }
+        return color;
+    }
+
+    public static int dialogListScrimColor() {
+        int base = Theme.getColor(Theme.key_windowBackgroundWhite);
+        if (isFullGlass() && LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            return Theme.multAlpha(base, Math.max(0.22f, LiquidGramConfig.get().getGlassTintAlpha()));
+        }
+        return base;
+    }
+}
