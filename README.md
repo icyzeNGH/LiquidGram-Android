@@ -1,100 +1,123 @@
-<p align="center">
-  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="exteraGram">
-</p>
+<div align="center">
+  <img src="assets/icon/liquidgram_256.png" width="128" height="128" alt="LiquidGram">
+  <h1>LiquidGram Android</h1>
+  <p>Неофициальная сборка <strong>LiquidGram</strong> для Android — полный LiquidGlass, живые видео-обои везде и режим призрака на базе <a href="https://github.com/exteraSquad/exteraGram">exteraGram</a> (Telegram 13.2.2).</p>
 
-<h1 align="center">exteraGram</h1>
+  <p>
+    <img src="https://img.shields.io/badge/version-0.7.7-9B72F2?style=flat-square" alt="version">
+    <img src="https://img.shields.io/badge/platform-Android%207.0%2B%20(arm64)-3DDC84?style=flat-square" alt="platform">
+    <img src="https://img.shields.io/badge/plugins-exteraGram%20(.plugin)-6C63FF?style=flat-square" alt="plugins">
+    <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="license">
+  </p>
+</div>
 
-<p align="center">
-  A third-party Telegram client for Android, built on the
-  <a href="https://github.com/DrKLO/Telegram">official sources</a>.
-</p>
+## Что внутри
 
-<p align="center">
-  <a href="https://t.me/exteraGram"><img src="https://img.shields.io/badge/Channel-Telegram-blue.svg" alt="Channel"></a>
-  <a href="https://t.me/exteraChat"><img src="https://img.shields.io/badge/Chat-Telegram-blue.svg" alt="Chat"></a>
-  <a href="https://t.me/exteraReleases"><img src="https://img.shields.io/badge/Download-Telegram-blue.svg" alt="Download"></a>
-  <a href="https://crowdin.com/project/exteralocales"><img src="https://img.shields.io/badge/Translate-Crowdin-green.svg" alt="Crowdin"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-orange.svg" alt="License"></a>
-</p>
+- **Полный LiquidGlass**: панели, шапки, меню, пузыри управления и карточки настроек со стеклянной линзой и рефракцией (`liquid_glass_shader.agsl` от exteraGram). Полупрозрачные строки в духе ПК LiquidGram — в покое ~24% альфы (настраивается слайдером).
+- **Живые обои прямо под стеклом**: общий слой живых обоев лежит под интерфейсом и дополнительно рисуется внутрь кадра захвата стекла — линза не просто полупрозрачная, а реально преломляет движущиеся обои. Работает в списках, настройках, профиле и в чатах (включая стеклянную панель ввода).
+- **21 встроенная живая видео-обои с ПК LiquidGram** (как в `maw_live_wallpapers.cpp` MawGram, Mixkit 720p MP4): *Неон I–IV*, *Космос I–IV*, *Абстракт I–III*, *Ночной дождь I–II*, *Ночной город*, *Ночные огни*, *Океан I–II*, *Волны*, *Прибой*, *Зимний снег*, *Огонь и искры*. Есть превью, русские названия и группы по темам. Видео играет сразу потоком без звука и по кругу, а в фоне скачивается в локальный MP4-кэш — после скачивания работает офлайн. Также можно выбрать своё видео (MP4/WebM) или GIF/WebP.
+- **Режим призрака**: сервер не получает квитанции прочтения (`messages.readHistory`, `channels.readHistory`, `readMessageContents`), статус «печатает…» (загрузка файлов не затрагивается), переход в онлайн и просмотры историй (`stories.readStories`). Локально непрочитанные сбрасываются как обычно. При выключении режима онлайн-статус сразу возвращается. Быстрый тумблер — прямо в главных настройках, детальные — вверху настроек LiquidGram.
+- **Ребрендинг**: название **LiquidGram**, фирменная иконка капли из `assets/icon/`, фиолетовый акцент по умолчанию (`#9B72F2`), «Фоны профилей» (`profile_gradients`) выключены по умолчанию — аналог `margy_profile_gradients=false` на ПК.
+- **Плагины exteraGram**: встроенный Python 3.11 (Chaquopy) и движок плагинов `.plugin` — открываются через *Настройки LiquidGram → Плагины exteraGram*.
+- **Собственный автоапдейтер**: проверяет релизы этого репозитория [`icyzeNGH/LiquidGram-Android`](https://github.com/icyzeNGH/LiquidGram-Android/releases). Автопроверка при запуске и автоскачивание APK в фоне включены по умолчанию — вам остаётся нажать одну кнопку **«Установить»**.
 
-## What it adds
+## Скачать
 
-- Plugins written in Python that can hook into the app, with their own settings and an SDK
-  ([`plugins-pysdk`](plugins-pysdk/README.md)).
-- Material You themes, icon packs and alternative app icons.
-- A long list of interface and chat options that the official client does not have.
+Готовые APK лежат в разделе [Releases](https://github.com/icyzeNGH/LiquidGram-Android/releases/latest):
 
-Releases are published in [@exteraReleases](https://t.me/exteraReleases).
+| Файл | Описание |
+|---|---|
+| [`LiquidGram-0.7.7-android-arm64.apk`](https://github.com/icyzeNGH/LiquidGram-Android/releases/download/v0.7.7/LiquidGram-0.7.7-android-arm64.apk) | Android 7.0+ (`minSdk 24`), архитектура `arm64-v8a`, flavor `full` (плагины Python включены). |
 
-## Editions
+> **Как поставить:** откройте прямую ссылку на `.apk` **на телефоне** (например, переслав её себе в Избранное Telegram) или скачайте файл и откройте его в проводнике телефона. На запрос системы разрешите «Установку из неизвестных источников» для браузера/файлового менеджера. APK от ПК на компьютере не запускается — это установщик для Android.
+>
+> Сборка `0.7.7` подписана тем же ключом, что и предыдущая тестовая сборка `0.7.6`, поэтому встаёт поверх неё без удаления аккаунта и чатов.
 
-| Flavor | What is inside                                              | ABIs                                  |
-|--------|-------------------------------------------------------------|---------------------------------------|
-| `full` | Everything, including the Python runtime and plugins        | `armeabi-v7a`, `arm64-v8a`            |
-| `lite` | The same client without Python, plugins and method hooking  | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` |
+## Автообновление
 
-The second flavor dimension picks the ABI: `armv7`, `arm64`, `x86`, `x64`, or `afat` for a universal
-ARM build. `beta` is a universal ARM build with beta naming.
+Встроенный апдейтер (`Настройки LiquidGram → EXTERAGRAM ПЛАГИНЫ И ОБНОВЛЕНИЯ`) запрашивает `https://api.github.com/repos/icyzeNGH/LiquidGram-Android/releases/latest` (если релизов ещё нет — список `releases`) и сравнивает тег `vX.Y.Z` с текущей версией `versionName`:
 
-## Building
+- **Автопроверка** срабатывает при запуске приложения (не чаще раза в 4 часа, не раньше чем через 7 секунд после старта UI).
+- **Автоскачивание** загружает новый APK в фоне самостоятельно, без клика «Скачать». Скачанный файл запоминается — если закрыть диалог, при следующем проверке скачивать заново не нужно.
+- Когда APK уже скачан, показывается диалог **«Обновление скачано → Установить»**, который сразу открывает системный установщик Android. Старое скачанное APK удаляется после обновления версии.
+- Ручная кнопка **«Проверить обновления»** показывает описание релиза (`body`) и прогресс скачивания. Штатная кнопка проверки обновлений exteraGram (`LaunchActivity.checkAppUpdate`) также перенаправлена сюда — клиент никогда не предложит установить поверх себя оригинальный exteraGram.
 
-### Requirements
+Чтобы выпустить обновление, опубликуйте GitHub-релиз с тегом `vX.Y.Z` выше текущей версии и приложите ассет с расширением `.apk` (рекомендуемое имя — `LiquidGram-<версия>-android-arm64.apk`). Все релизы должны подписываться **одним и тем же keystore**. Релиз не должен быть черновиком (draft), иначе `releases/latest` его не увидит.
 
-- Android Studio with support for Android Gradle Plugin 9.1, or just JDK 17 and the command line
-- Android SDK 36 and NDK 29.0.14206865
-- Python 3.11 for the `full` flavor, on `PATH` as `python3.11` or set as `python.build` in
-  `local.properties`
+## Настройки
 
-### Steps
+Параметры LiquidGram хранятся в `SharedPreferences` файле `liquidgram_prefs` (аналог `tdata/extera.json` на ПК):
 
-1. Clone the repository with its submodules:
+| Ключ | По умолчанию | Что делает |
+|---|---|---|
+| `full_glass` | `true` | Полный LiquidGlass (принудительно включает blur и линзу, прозрачный тинт панелей) |
+| `glass_tint_alpha` | `0.28` | Плотность стеклянной подложки (меньше — прозрачнее) |
+| `row_alpha_idle` | `0.24` | Альфа карточек и строк (24% как на ПК) |
+| `live_wallpaper_everywhere` | `true` | Живые обои на всех экранах под интерфейсом |
+| `live_wallpaper_in_chats` | `true` | Живые обои в чатах и под стеклом панели ввода |
+| `wallpaper_type` / `wallpaper_uri` | `preset` | Тип источника: `preset`, `video`, `gif` и ссылка/URI на источник |
+| `wallpaper_preset` | `0` | Индекс встроенного градиентного пресета (0 — Liquid Violet) |
+| `wallpaper_dim` | `0.35` | Контрастная вуаль поверх обоев для читаемости текста |
+| `wallpaper_fps` | `15` | Частота обновления захвата стекла под обоями |
+| `profile_gradients` | `false` | Фоны/градиенты профилей (аналог `margy_profile_gradients`) |
+| `accent_color` | `#9B72F2` | Акцентный цвет интерфейса |
+| `ghost_mode` | `false` | Мастер-переключатель режима призрака |
+| `ghost_block_read` / `ghost_block_typing` / `ghost_block_online` / `ghost_block_stories` | `true` | Под-режимы призрака (работают при включённом `ghost_mode`) |
+| `auto_check_updates` / `auto_download_updates` | `true` | Автопроверка и автоскачивание обновлений |
+
+## Сборка
+
+Требования: Windows x64 (или Linux), JDK 17, Android SDK (`platforms;android-36` / `android-37.0`, `build-tools;36.0.0`, NDK `29.0.14206865`, CMake), Python **3.11** для Chaquopy (на машине сборки) и Git с подмодулями.
+
+```bash
+git clone https://github.com/icyzeNGH/LiquidGram-Android.git
+cd LiquidGram-Android
+git submodule update --init --recursive --depth 1
+```
+
+1. Скопировать `API_KEYS.example` в `API_KEYS` и указать ключи Telegram API (свои с https://my.telegram.org — в примере публичные ключи Forkgram, как в открытых сборках). Значения файла не коммитятся (`.gitignore`).
+2. Создать свой keystore в `TMessagesProj/config/exteraGram.jks` и прописать пароли/alias в `API_KEYS` (сохраняйте keystore — им подписываются будущие автообновления):
+
+```powershell
+keytool -genkeypair -v -keystore TMessagesProj/config/exteraGram.jks -alias liquidgram -keyalg RSA -keysize 2048 -validity 10000
+```
+
+3. В `local.properties` (не коммитится) указать пути прямыми слэшами:
+   ```properties
+   sdk.dir=D:/path/to/Android/Sdk
+   python.build=D:/path/to/python3.11/python.exe
+   ```
+4. Собрать:
    ```bash
-   git clone --recursive --shallow-submodules https://github.com/exteraSquad/exteraGram.git
+   ./gradlew :TMessagesProj:assembleFullArm64Debug --console=plain
    ```
-   If you cloned without `--recursive`:
-   ```bash
-   git submodule update --init --recursive --depth=1
-   ```
-2. Create a file named `API_KEYS` in the repository root:
-   ```
-   APP_ID = 123456
-   APP_HASH = "abcdef0123456789abcdef0123456789"
-   MAPS_V2_API = your-google-maps-key
+   APK появится в `TMessagesProj/build/outputs/apk/fullArm64/debug/`.
 
-   SIGNING_KEY_PASSWORD = key-password
-   SIGNING_KEY_ALIAS = key-alias
-   SIGNING_KEY_STORE_PASSWORD = keystore-password
-   ```
-   Get your own `APP_ID` and `APP_HASH` at <https://core.telegram.org/api/obtaining_api_id> and a
-   Maps key in the [Google Cloud console](https://console.cloud.google.com/google/maps-apis/credentials).
-   Do not ship builds with someone else's keys.
-3. [Generate a signing key](https://developer.android.com/studio/publish/app-signing#generate-key)
-   and save the keystore as `TMessagesProj/config/exteraGram.jks`. Debug builds are signed with it
-   too.
-4. Build:
-   ```bash
-   ./gradlew :TMessagesProj:assembleFullArm64Debug
-   ```
-   The APK appears in `TMessagesProj/build/outputs/apk/`. Other variants follow the same pattern:
-   `assembleLiteArm64Release`, `assembleFullAfatRelease`, `assembleFullBetaDebug`.
+### Выпуск релиза в одну команду
 
-A `full` build compiles the plugins SDK from `plugins-pysdk/` and downloads a prebuilt plugin
-analyzer from GitHub; the analyzer is cached in `Tools/temp` for offline builds.
+Если установлен GitHub CLI (`gh`) с авторизацией `gh auth login`, скрипт [`Tools/publish_android_release.py`](Tools/publish_android_release.py) сам поднимет версию в `gradle.properties`, соберёт APK, назовёт его по шаблону и создаст GitHub-релиз с ассетом:
 
-## Translations
+```bash
+python Tools/publish_android_release.py --version 0.7.8 --notes "Что нового" --commit
+```
 
-Telegram's own strings come from the
-[official translations](https://translations.telegram.org/en/android/). Strings that exist only in
-exteraGram are translated on [Crowdin](https://crowdin.com/project/exteralocales).
+## Структура
 
-## Thanks
+```
+TMessagesProj/.../liquidgram/            все классы LiquidGram:
+  LiquidGramConfig.java                  настройки SharedPreferences liquidgram_prefs
+  LiquidGlassBridge.java                 связка движка стекла exteraGram и наших фич
+  LiquidWallpaperEngine.java / View.java  рендер живых пресетов, видео/GIF и кадр для линзы стекла
+  LiquidBuiltInWallpapers.java           21 видео-обои с ПК, кэш MP4 и загрузчик превью
+  LiquidVideoWallpapersActivity.java     экран каталога встроенных видео-обоев
+  LiquidGhostMode.java                   перехват сетевых запросов для режима призрака
+  LiquidGramSettingsActivity.java        экран настроек LiquidGram (стеклянные карточки)
+  LiquidGramUpdater.java                 автообновление из GitHub Releases LiquidGram-Android
+Tools/publish_android_release.py         сборка + публикация релиза через gh CLI
+assets/icon/                             иконки LiquidGram
+API_KEYS.example                         шаблон ключей API и подписи
+```
 
-- [Telegram for Android](https://github.com/DrKLO/Telegram)
-- [Catogram](https://github.com/Catogram/Catogram)
-- [Nekogram](https://gitlab.com/Nekogram/Nekogram)
-- [OwlGram](https://github.com/OwlGramDev/OwlGram)
+## Благодарности и лицензия
 
-## License
-
-[GNU General Public License v3.0 or later](LICENSE), with [additional terms](ADDITIONAL_TERMS.md)
-about attribution and the use of the exteraGram name and logo.
+Проект основан на [exteraGram](https://github.com/exteraSquad/exteraGram) (GPL-3.0, Telegram for Android), дизайн и встроенные видео-обои перенесены из ПК-версии [LiquidGram](https://github.com/icyzeNGH/LiquidGram) на базе MawGram. Видео-обои предоставляются [Mixkit](https://mixkit.co) (бесплатная лицензия Mixkit Stock Video). Распространяется под **GPL-3.0** (см. `LICENSE` и `ADDITIONAL_TERMS.md`).
