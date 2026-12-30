@@ -1,0 +1,7 @@
+# Copy to API_KEYS (in repository root). Get your own keys at https://my.telegram.org
+APP_ID = 14577864
+APP_HASH = "54d3ae230fd8f985ce9adccf08fbd9d6"
+MAPS_V2_API = no-maps-key
+SIGNING_KEY_PASSWORD = your-key-password
+SIGNING_KEY_ALIAS = liquidgram
+SIGNING_KEY_STORE_PASSWORD = your-store-password
