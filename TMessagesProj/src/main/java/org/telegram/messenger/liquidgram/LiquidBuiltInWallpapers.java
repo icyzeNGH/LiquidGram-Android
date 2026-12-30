@@ -34,13 +34,13 @@ public final class LiquidBuiltInWallpapers {
         public final String mixkitUrl;
         public final int thumbRes;
 
-        Item(int index, String name, String tag, String key, String mixkitUrl, int thumbRes) {
+        Item(int index, String name, String tag, String key, String ghUrl, String mixkitUrl, int thumbRes) {
             this.index = index;
             this.name = name;
             this.tag = tag;
             this.key = key;
             this.id = key;
-            this.ghUrl = "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/" + key + ".mp4";
+            this.ghUrl = ghUrl;
             this.mixkitUrl = mixkitUrl;
             this.thumbRes = thumbRes;
         }
@@ -56,20 +56,28 @@ public final class LiquidBuiltInWallpapers {
     }
 
     public static final Item[] ITEMS = {
-            new Item(1, "Туннель неона", "Неон", "wall_01", "https://assets.mixkit.co/videos/35700/35700-720.mp4", R.drawable.lg_wall_01),
-            new Item(2, "Световые призмы", "Неон", "wall_02", "https://assets.mixkit.co/videos/35755/35755-720.mp4", R.drawable.lg_wall_02),
-            new Item(3, "Энергия света", "Неон", "wall_03", "https://assets.mixkit.co/videos/35341/35341-720.mp4", R.drawable.lg_wall_03),
-            new Item(4, "Неоновые формы", "Неон", "wall_04", "https://assets.mixkit.co/videos/35338/35338-720.mp4", R.drawable.lg_wall_04),
-            new Item(5, "Неоновые искры", "Неон", "wall_06", "https://assets.mixkit.co/videos/18151/18151-720.mp4", R.drawable.lg_wall_05),
-            new Item(6, "Ночной лес в дожде", "Дождь", "wall_07", "https://assets.mixkit.co/videos/22729/22729-720.mp4", R.drawable.lg_wall_06),
-            new Item(7, "Дождь с крыши", "Дождь", "wall_08", "https://assets.mixkit.co/videos/2716/2716-720.mp4", R.drawable.lg_wall_07),
-            new Item(8, "Дождь в фонтане", "Дождь", "wall_09", "https://assets.mixkit.co/videos/1751/1751-720.mp4", R.drawable.lg_wall_08),
-            new Item(9, "Сверхновая", "Космос", "wall_10", "https://assets.mixkit.co/videos/10418/10418-720.mp4", R.drawable.lg_wall_09),
-            new Item(10, "Туннель космоса", "Космос", "wall_11", "https://assets.mixkit.co/videos/31562/31562-720.mp4", R.drawable.lg_wall_10),
-            new Item(11, "Туманность", "Космос", "wall_12", "https://assets.mixkit.co/videos/14185/14185-720.mp4", R.drawable.lg_wall_11),
-            new Item(12, "Капли на воде", "Вода", "wall_13", "https://assets.mixkit.co/videos/106/106-720.mp4", R.drawable.lg_wall_12),
-            new Item(13, "Огни ночного города", "Абстракт", "wall_14", "https://assets.mixkit.co/videos/30/30-720.mp4", R.drawable.lg_wall_13),
-            new Item(14, "Геометрия цвета", "Абстракт", "wall_15", "https://assets.mixkit.co/videos/32879/32879-720.mp4", R.drawable.lg_wall_14)
+            new Item(1, "Изумрудный шёлк", "Шёлк", "silk_01", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_01.mp4", "https://assets.mixkit.co/videos/1842/1842-720.mp4", R.drawable.lg_silk_01),
+            new Item(2, "Лазурный сатин", "Сатин", "silk_02", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_02.mp4", "https://assets.mixkit.co/videos/51002/51002-720.mp4", R.drawable.lg_silk_02),
+            new Item(3, "Янтарный атлас", "Шёлк", "silk_03", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_03.mp4", "https://assets.mixkit.co/videos/40223/40223-720.mp4", R.drawable.lg_silk_03),
+            new Item(4, "Рубиновый шёлк", "Шёлк", "silk_04", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_04.mp4", "https://assets.mixkit.co/videos/1841/1841-720.mp4", R.drawable.lg_silk_04),
+            new Item(5, "Жемчужный атлас", "Сатин", "silk_05", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_05.mp4", "https://assets.mixkit.co/videos/17149/17149-720.mp4", R.drawable.lg_silk_05),
+            new Item(6, "Сапфировый шёлк", "Шёлк", "silk_06", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_06.mp4", "https://assets.mixkit.co/videos/40224/40224-720.mp4", R.drawable.lg_silk_06),
+            new Item(7, "Аметистовый перелив", "Перелив", "silk_07", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_07.mp4", "https://assets.mixkit.co/videos/44821/44821-720.mp4", R.drawable.lg_silk_07),
+            new Item(8, "Неоновая дымка", "Перелив", "silk_08", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_08.mp4", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v2/silk_08.mp4", R.drawable.lg_silk_08),
+            new Item(9, "Туннель неона", "Неон", "wall_01", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_01.mp4", "https://assets.mixkit.co/videos/35700/35700-720.mp4", R.drawable.lg_wall_01),
+            new Item(10, "Световые призмы", "Неон", "wall_02", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_02.mp4", "https://assets.mixkit.co/videos/35755/35755-720.mp4", R.drawable.lg_wall_02),
+            new Item(11, "Энергия света", "Неон", "wall_03", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_03.mp4", "https://assets.mixkit.co/videos/35341/35341-720.mp4", R.drawable.lg_wall_03),
+            new Item(12, "Неоновые формы", "Неон", "wall_04", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_04.mp4", "https://assets.mixkit.co/videos/35338/35338-720.mp4", R.drawable.lg_wall_04),
+            new Item(13, "Неоновые искры", "Неон", "wall_06", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_06.mp4", "https://assets.mixkit.co/videos/18151/18151-720.mp4", R.drawable.lg_wall_05),
+            new Item(14, "Ночной лес в дожде", "Дождь", "wall_07", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_07.mp4", "https://assets.mixkit.co/videos/22729/22729-720.mp4", R.drawable.lg_wall_06),
+            new Item(15, "Дождь с крыши", "Дождь", "wall_08", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_08.mp4", "https://assets.mixkit.co/videos/2716/2716-720.mp4", R.drawable.lg_wall_07),
+            new Item(16, "Дождь в фонтане", "Дождь", "wall_09", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_09.mp4", "https://assets.mixkit.co/videos/1751/1751-720.mp4", R.drawable.lg_wall_08),
+            new Item(17, "Сверхновая", "Космос", "wall_10", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_10.mp4", "https://assets.mixkit.co/videos/10418/10418-720.mp4", R.drawable.lg_wall_09),
+            new Item(18, "Туннель космоса", "Космос", "wall_11", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_11.mp4", "https://assets.mixkit.co/videos/31562/31562-720.mp4", R.drawable.lg_wall_10),
+            new Item(19, "Туманность", "Космос", "wall_12", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_12.mp4", "https://assets.mixkit.co/videos/14185/14185-720.mp4", R.drawable.lg_wall_11),
+            new Item(20, "Капли на воде", "Вода", "wall_13", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_13.mp4", "https://assets.mixkit.co/videos/106/106-720.mp4", R.drawable.lg_wall_12),
+            new Item(21, "Огни ночного города", "Абстракт", "wall_14", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_14.mp4", "https://assets.mixkit.co/videos/30/30-720.mp4", R.drawable.lg_wall_13),
+            new Item(22, "Геометрия цвета", "Абстракт", "wall_15", "https://github.com/icyzeNGH/LiquidGram-Android/releases/download/wallpapers-pack-v1/wall_15.mp4", "https://assets.mixkit.co/videos/32879/32879-720.mp4", R.drawable.lg_wall_14)
     };
 
     private static final LruCache<String, Bitmap> thumbCache = new LruCache<>(32);
@@ -139,6 +147,7 @@ public final class LiquidBuiltInWallpapers {
         cfg.setLiveWallpaperEverywhere(true);
         LiquidWallpaperEngine.get().refreshAllWallpaperViews();
         cfg.notifyListeners();
+        LiquidThemeAdapter.onWallpaperApplied(getThumb(item));
         downloadVideoIfNeeded(item);
     }
 

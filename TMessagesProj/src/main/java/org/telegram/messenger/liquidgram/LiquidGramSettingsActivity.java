@@ -137,6 +137,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             else LiquidGramConfig.get().setWallpaperGif(uri.toString());
             LiquidGramConfig.get().setLiveWallpaperEverywhere(true);
             LiquidWallpaperEngine.get().refreshAllWallpaperViews();
+            LiquidThemeAdapter.onWallpaperApplied(null);
             rebuildContent();
         }
     }
@@ -276,64 +277,24 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             });
         }
 
-        // 4. Theme & accent
-        LinearLayout theme = section("theme", "ТЕМА ОФОРМЛЕНИЯ И АКЦЕНТ");
+        // 4. Theme & accent (adaptive + accent cards like LiquidGram picker)
+        LinearLayout theme = section("theme", "ТЕМА, АКЦЕНТ И ЦВЕТ ПОД ОБОИ");
         if (theme != null) {
             String cur = currentThemeMode();
-            addAction(theme, "LiquidGlass · тёмная", "Тёмная основа + стекло и обои", "glass_dark".equals(cur) ? "✓" : null, () -> applyThemeMode("glass_dark"));
-            addAction(theme, "LiquidGlass · светлая", "Светлая основа + стекло и обои", "glass_light".equals(cur) ? "✓" : null, () -> applyThemeMode("glass_light"));
+            addAction(theme, "LiquidGlass · тёмная", "Тёмная основа + стекло и живые обои", "glass_dark".equals(cur) ? "✓" : null, () -> applyThemeMode("glass_dark"));
+            addAction(theme, "LiquidGlass · светлая", "Светлая основа + стекло и живые обои", "glass_light".equals(cur) ? "✓" : null, () -> applyThemeMode("glass_light"));
             addAction(theme, "Обычная тёмная тема", "Без стекла", "dark".equals(cur) ? "✓" : null, () -> applyThemeMode("dark"));
             addAction(theme, "Ночь AMOLED", "Чёрная тема без стекла", null, () -> applyThemeMode("night"));
-            final LiquidGramConfig cfg = LiquidGramConfig.get();
-            addSwitch(theme, "Градиентные фоны профилей", "Цветные шапки профилей", cfg.isProfileGradients(), true, () -> cfg.setProfileGradients(!cfg.isProfileGradients()));
 
-            LinearLayout ctGrid = new LinearLayout(getContext());
-            ctGrid.setOrientation(LinearLayout.VERTICAL);
-            ctGrid.setPadding(dp(4), dp(4), dp(4), dp(2));
-            int curAccent = cfg.getAccentColor();
-            for (int r = 0; r < 2; r++) {
-                LinearLayout line = new LinearLayout(getContext());
-                for (int c = 0; c < 3; c++) {
-                    final int idx = r * 3 + c;
-                    int col = COLOR_THEME_ACCENTS[idx];
-                    TextView chip = new TextView(getContext());
-                    chip.setText(COLOR_THEME_NAMES[idx]);
-                    chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-                    chip.setTextColor(Color.WHITE);
-                    chip.setGravity(Gravity.CENTER);
-                    GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{col, Color.rgb(col >> 16 & 255, col >> 8 & 255, col & 255)});
-                    bg.setCornerRadius(dp(12));
-                    if ((col & 0xFFFFFF) == (curAccent & 0xFFFFFF)) bg.setStroke(dp(2), Color.WHITE);
-                    chip.setBackground(bg);
-                    chip.setOnClickListener(v -> applyColorTheme(idx));
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1f);
-                    lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-                    line.addView(chip, lp);
-                }
-                ctGrid.addView(line);
-            }
-            theme.addView(ctGrid);
+            addSwitch(theme, "Автоцвет темы под обои", "Пузыри и акцент зависят от фона: на тёмных светлеют, на светлых темнеют",
+                    LiquidThemeAdapter.isAutoThemeEnabled(), true, () -> LiquidThemeAdapter.setAutoThemeEnabled(!LiquidThemeAdapter.isAutoThemeEnabled()));
+            addSwitch(theme, "Градиентные фоны профилей", "Цветные шапки профилей", LiquidGramConfig.get().isProfileGradients(), true, () -> LiquidGramConfig.get().setProfileGradients(!LiquidGramConfig.get().isProfileGradients()));
 
-            LinearLayout dots = new LinearLayout(getContext());
-            dots.setGravity(Gravity.CENTER_VERTICAL);
-            dots.setPadding(dp(6), dp(8), dp(6), dp(8));
-            for (int color : ACCENT_PRESETS) {
-                final int col = color;
-                View dot = new View(getContext());
-                GradientDrawable bg = new GradientDrawable();
-                bg.setShape(GradientDrawable.OVAL);
-                bg.setColor(color);
-                if ((color & 0xFFFFFF) == (curAccent & 0xFFFFFF)) bg.setStroke(dp(3), Color.WHITE);
-                dot.setBackground(bg);
-                dot.setOnClickListener(v -> {
-                    LiquidGlassBridge.applyAccentColor(col);
-                    rebuildContent();
-                });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(30), dp(30));
-                lp.setMargins(dp(6), dp(2), dp(6), dp(2));
-                dots.addView(dot, lp);
-            }
-            theme.addView(dots);
+            TextView acLabel = makeText(getContext(), 13.5f, Theme.key_windowBackgroundWhiteBlackText, true);
+            acLabel.setText("Настройка акцента");
+            acLabel.setPadding(dp(6), dp(10), dp(6), dp(4));
+            theme.addView(acLabel);
+            addAccentCards(theme);
         }
 
         // 5. ExteraGram settings — fully moved inside LiquidGram settings
@@ -361,12 +322,17 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             });
         }
 
-        TextView done = makeText(getContext(), 16f, Theme.key_windowBackgroundWhiteBlueText, true);
+        TextView done = makeText(getContext(), 15.5f, Theme.key_windowBackgroundWhiteBlackText, true);
         done.setText("Готово");
-        done.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        done.setPadding(dp(16), dp(14), dp(16), dp(10));
+        done.setTextColor(Color.WHITE);
+        done.setGravity(Gravity.CENTER);
+        GradientDrawable dbg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF9B72F2, 0xFF6C4CE0});
+        dbg.setCornerRadius(dp(22));
+        done.setBackground(dbg);
         done.setOnClickListener(v -> finishFragment());
-        content.addView(done);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        dlp.setMargins(dp(2), dp(14), dp(2), dp(4));
+        content.addView(done, dlp);
     }
 
     private void jumpToSection(int idx) {
@@ -405,7 +371,8 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         TextView header = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteBlueText, true);
         header.setText((open ? "▾  " : "▸  ") + title);
         header.setTextColor(LiquidGramConfig.get().getAccentColor());
-        header.setPadding(dp(10), dp(12), dp(10), dp(5));
+        header.setPadding(dp(8), dp(14), dp(10), dp(6));
+        header.setLetterSpacing(0.05f);
         header.setClickable(true);
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);
@@ -422,6 +389,112 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         });
         content.addView(holder);
         return box;
+    }
+
+
+    private static final String[] AC8_TITLES = {"Голубой", "Синий", "Бирюзовый", "Зелёный", "Розовый", "Фиолетовый", "Малиновый", "Янтарный"};
+    private static final String[] AC8_SUBS = {"Светлый лазурный", "Глубокий сапфир", "Морская волна", "Изумрудный лес", "Бархатный неон", "Аметист", "Яркий рубин", "Тёплое золото"};
+    private static final int[] AC8_COLS = {0xFF4CC3FF, 0xFF4A7DFF, 0xFF2ED3C6, 0xFF3ECF7A, 0xFFF06FB8, 0xFFB78CFF, 0xFFF24E6E, 0xFFF5B544};
+
+    private static int mixHex(int c1, int c2, float amt) {
+        int r = Math.round(Color.red(c1) * (1f - amt) + Color.red(c2) * amt);
+        int g = Math.round(Color.green(c1) * (1f - amt) + Color.green(c2) * amt);
+        int b = Math.round(Color.blue(c1) * (1f - amt) + Color.blue(c2) * amt);
+        return Color.rgb(r, g, b);
+    }
+
+    private void addAccentCards(LinearLayout box) {
+        LinearLayout grid = new LinearLayout(getContext());
+        grid.setOrientation(LinearLayout.VERTICAL);
+        int curAccent = LiquidGramConfig.get().getAccentColor();
+        for (int r = 0; r < 4; r++) {
+            LinearLayout row = new LinearLayout(getContext());
+            for (int c = 0; c < 2; c++) {
+                final int idx = r * 2 + c;
+                int col = AC8_COLS[idx];
+                boolean sel = (curAccent & 0xFFFFFF) == (col & 0xFFFFFF);
+
+                LinearLayout card = new LinearLayout(getContext());
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER_HORIZONTAL);
+                card.setPadding(dp(12), dp(10), dp(12), dp(10));
+                int baseCard = mixHex(Theme.getColor(Theme.key_windowBackgroundWhite), col, 0.17f);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(baseCard);
+                bg.setCornerRadius(dp(16));
+                if (sel) bg.setStroke(dp(2), col);
+                else bg.setStroke(dp(1), 0x1AFFFFFF);
+                card.setBackground(bg);
+                card.setClickable(true);
+
+                // Inner mini preview strip: colored dot + mini toggle pill in accent color
+                FrameLayout strip = new FrameLayout(getContext());
+                GradientDrawable sbg = new GradientDrawable();
+                sbg.setColor(mixHex(baseCard, col, 0.14f));
+                sbg.setCornerRadius(dp(10));
+                strip.setBackground(sbg);
+
+                LinearLayout rowInner = new LinearLayout(getContext());
+                rowInner.setGravity(Gravity.CENTER_VERTICAL);
+                View dot = new View(getContext());
+                GradientDrawable dg = new GradientDrawable();
+                dg.setShape(GradientDrawable.OVAL);
+                dg.setColor(col);
+                dot.setBackground(dg);
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(14), dp(14));
+                dlp.rightMargin = dp(16);
+                rowInner.addView(dot, dlp);
+
+                FrameLayout pill = new FrameLayout(getContext());
+                GradientDrawable pg = new GradientDrawable();
+                pg.setColor(col);
+                pg.setCornerRadius(dp(10));
+                pill.setBackground(pg);
+                View knob = new View(getContext());
+                GradientDrawable kg = new GradientDrawable();
+                kg.setShape(GradientDrawable.OVAL);
+                kg.setColor(Color.WHITE);
+                knob.setBackground(kg);
+                FrameLayout.LayoutParams klp = new FrameLayout.LayoutParams(dp(10), dp(10), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+                klp.rightMargin = dp(2);
+                pill.addView(knob, klp);
+                rowInner.addView(pill, new LinearLayout.LayoutParams(dp(24), dp(14)));
+                FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER);
+                strip.addView(rowInner, slp);
+                card.addView(strip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+
+                TextView t = new TextView(getContext());
+                t.setText(AC8_TITLES[idx]);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                t.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                tlp.topMargin = dp(8);
+                card.addView(t, tlp);
+
+                TextView s = new TextView(getContext());
+                s.setText(AC8_SUBS[idx]);
+                s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                s.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+                s.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams slp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                slp2.topMargin = dp(2);
+                card.addView(s, slp2);
+
+                card.setOnClickListener(v -> {
+                    LiquidThemeAdapter.setAutoThemeEnabled(false);
+                    LiquidGlassBridge.applyAccentColor(col);
+                    rebuildContent();
+                });
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                row.addView(card, lp);
+            }
+            grid.addView(row);
+        }
+        box.addView(grid);
     }
 
     private void addWallpaperGrid(LinearLayout box) {
@@ -503,10 +576,10 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         c.setGravity(horizontal ? Gravity.CENTER_VERTICAL : Gravity.TOP);
         c.setPadding(dp(14), dp(10), dp(14), dp(10));
         float a = Math.max(0.35f, LiquidGramConfig.get().getRowAlphaIdle());
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a));
-        bg.setCornerRadius(dp(15));
-        bg.setStroke(dp(0.8f), 0x26FFFFFF);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), Math.min(0.9f, a + 0.08f)), Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a)});
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(0.8f), 0x30FFFFFF);
         c.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(2.5f), 0, dp(2.5f));
@@ -518,6 +591,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         LinearLayout row = card(box, true);
         row.setClickable(true);
         row.setAlpha(enabled ? 1f : 0.5f);
+        addRowIcon(row, title);
         LinearLayout texts = new LinearLayout(getContext());
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView t = makeText(getContext(), 14.5f, Theme.key_windowBackgroundWhiteBlackText, false);
@@ -547,6 +621,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     private void addAction(LinearLayout box, String title, String sub, String value, Runnable onClick) {
         LinearLayout row = card(box, true);
         row.setClickable(true);
+        addRowIcon(row, title);
         LinearLayout texts = new LinearLayout(getContext());
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView t = makeText(getContext(), 14.5f, Theme.key_windowBackgroundWhiteBlackText, false);
@@ -701,6 +776,219 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         return tv;
+    }
+
+
+    private void addRowIcon(LinearLayout row, String title) {
+        String t = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
+        int kind = 0;
+        int color = LiquidGramConfig.get().getAccentColor();
+        if (t.contains("призрак")) { kind = 0; color = 0xFF8B5CF6; }
+        else if (t.contains("прочит")) { kind = 1; color = 0xFF7C3AED; }
+        else if (t.contains("печатает")) { kind = 2; color = 0xFF6366F1; }
+        else if (t.contains("онлайн")) { kind = 3; color = 0xFF06B6D4; }
+        else if (t.contains("истори")) { kind = 4; color = 0xFFEC4899; }
+        else if (t.contains("стекл") || t.contains("glass") || t.contains("liquidglass")) { kind = 5; color = 0xFF0EA5E9; }
+        else if (t.contains("карточек") || t.contains("прозрачность")) { kind = 6; color = 0xFF14B8A6; }
+        else if (t.contains("видео")) { kind = 7; color = 0xFF3B82F6; }
+        else if (t.contains("gif") || t.contains("webp")) { kind = 8; color = 0xFFF59E0B; }
+        else if (t.contains("вуаль") || t.contains("затемнен")) { kind = 6; color = 0xFF64748B; }
+        else if (t.contains("светлая") || t.contains("светлая основа")) { kind = 10; color = 0xFFF59E0B; }
+        else if (t.contains("ночь") || t.contains("тёмная") || t.contains("темная") || t.contains("amol")) { kind = 11; color = 0xFF6366F1; }
+        else if (t.contains("градиент")) { kind = 12; color = 0xFFEC4899; }
+        else if (t.contains("плагин")) { kind = 14; color = 0xFF10B981; }
+        else if (t.contains("extera") || t.contains("общие") || t.contains("внешний") || t.contains("чаты") || t.contains("другие") || t.contains("настройки extera")) { kind = 13; color = 0xFF10B981; }
+        else if (t.contains("проверить") || t.contains("проверка")) { kind = 15; color = 0xFF3B82F6; }
+        else if (t.contains("автопроверка")) { kind = 16; color = 0xFF0EA5E9; }
+        else if (t.contains("автоскачивание")) { kind = 15; color = 0xFF22C55E; }
+        else if (t.contains("github") || t.contains("репозитор")) { kind = 17; color = 0xFF8B5CF6; }
+        android.widget.ImageView iv = new android.widget.ImageView(getContext());
+        iv.setImageDrawable(new GlyphTileDrawable(color, kind));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        lp.rightMargin = dp(12);
+        row.addView(iv, 0, lp);
+    }
+
+    private static class GlyphTileDrawable extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int bgColor;
+        private final int kind;
+        private android.graphics.LinearGradient lg;
+
+        GlyphTileDrawable(int color, int kind) {
+            this.bgColor = color;
+            this.kind = kind;
+        }
+
+        @Override
+        protected void onBoundsChange(android.graphics.Rect bounds) {
+            int r = Color.red(bgColor), g = Color.green(bgColor), b = Color.blue(bgColor);
+            int top = Color.rgb(Math.min(255, r + 26), Math.min(255, g + 26), Math.min(255, b + 26));
+            int bot = Color.rgb((int)(r * 0.78f), (int)(g * 0.78f), (int)(b * 0.78f));
+            lg = new android.graphics.LinearGradient(bounds.left, bounds.top, bounds.right, bounds.bottom, top, bot, android.graphics.Shader.TileMode.CLAMP);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float l = b.left, t = b.top, r = b.right, bt = b.bottom;
+            float w = r - l, h = bt - t;
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setShader(lg);
+            canvas.drawRoundRect(l, t, r, bt, w * 0.28f, w * 0.28f, p);
+            p.setShader(null);
+
+            float cx = l + w / 2f, cy = t + h / 2f;
+            float s = w * 0.22f; // icon half-size ~ 22% of tile
+            p.setColor(Color.WHITE);
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1.5f, w * 0.05f));
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+
+            switch (kind) {
+                case 0: { // ghost
+                    canvas.drawRoundRect(cx - s, cy - s, cx + s, cy + s * 0.85f, s * 0.85f, s * 0.85f, p);
+                    canvas.drawLine(cx - s, cy + s * 0.3f, cx - s, cy + s * 0.9f, p);
+                    canvas.drawLine(cx + s, cy + s * 0.3f, cx + s, cy + s * 0.9f, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    p.setColor(bgColor);
+                    canvas.drawCircle(cx - s * 0.38f, cy - s * 0.15f, s * 0.16f, p);
+                    canvas.drawCircle(cx + s * 0.38f, cy - s * 0.15f, s * 0.16f, p);
+                    break;
+                }
+                case 1: { // shield check
+                    android.graphics.Path path = new android.graphics.Path();
+                    path.moveTo(cx, cy - s);
+                    path.lineTo(cx + s * 0.85f, cy - s * 0.6f);
+                    path.lineTo(cx + s * 0.75f, cy + s * 0.35f);
+                    path.lineTo(cx, cy + s);
+                    path.lineTo(cx - s * 0.75f, cy + s * 0.35f);
+                    path.lineTo(cx - s * 0.85f, cy - s * 0.6f);
+                    path.close();
+                    canvas.drawPath(path, p);
+                    canvas.drawLine(cx - s * 0.35f, cy, cx - s * 0.05f, cy + s * 0.3f, p);
+                    canvas.drawLine(cx - s * 0.05f, cy + s * 0.3f, cx + s * 0.4f, cy - s * 0.25f, p);
+                    break;
+                }
+                case 2: { // typing dots
+                    canvas.drawRoundRect(cx - s, cy - s * 0.75f, cx + s, cy + s * 0.75f, s * 0.35f, s * 0.35f, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawCircle(cx - s * 0.5f, cy, s * 0.11f, p);
+                    canvas.drawCircle(cx, cy, s * 0.11f, p);
+                    canvas.drawCircle(cx + s * 0.5f, cy, s * 0.11f, p);
+                    break;
+                }
+                case 3: { // globe
+                    canvas.drawCircle(cx, cy, s, p);
+                    canvas.drawOval(cx - s * 0.45f, cy - s, cx + s * 0.45f, cy + s, p);
+                    canvas.drawLine(cx - s * 0.92f, cy, cx + s * 0.92f, cy, p);
+                    break;
+                }
+                case 4: { // book / story
+                    canvas.drawRoundRect(cx - s * 0.85f, cy - s * 0.9f, cx + s * 0.85f, cy + s * 0.9f, s * 0.2f, s * 0.2f, p);
+                    canvas.drawLine(cx, cy - s * 0.9f, cx, cy + s * 0.9f, p);
+                    break;
+                }
+                case 5: { // lens / magnifier
+                    canvas.drawCircle(cx - s * 0.2f, cy - s * 0.2f, s * 0.68f, p);
+                    canvas.drawLine(cx + s * 0.32f, cy + s * 0.32f, cx + s * 0.92f, cy + s * 0.92f, p);
+                    break;
+                }
+                case 6: { // droplet
+                    android.graphics.Path d = new android.graphics.Path();
+                    d.moveTo(cx, cy - s);
+                    d.cubicTo(cx + s, cy, cx + s, cy + s * 0.85f, cx, cy + s * 0.85f);
+                    d.cubicTo(cx - s, cy + s * 0.85f, cx - s, cy, cx, cy - s);
+                    canvas.drawPath(d, p);
+                    break;
+                }
+                case 7: { // film / video
+                    canvas.drawRoundRect(cx - s, cy - s * 0.78f, cx + s, cy + s * 0.78f, s * 0.22f, s * 0.22f, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    android.graphics.Path tr = new android.graphics.Path();
+                    tr.moveTo(cx - s * 0.25f, cy - s * 0.35f);
+                    tr.lineTo(cx + s * 0.42f, cy);
+                    tr.lineTo(cx - s * 0.25f, cy + s * 0.35f);
+                    tr.close();
+                    canvas.drawPath(tr, p);
+                    break;
+                }
+                case 8: { // image
+                    canvas.drawRoundRect(cx - s, cy - s * 0.8f, cx + s, cy + s * 0.8f, s * 0.2f, s * 0.2f, p);
+                    canvas.drawLine(cx - s * 0.8f, cy + s * 0.45f, cx - s * 0.25f, cy - s * 0.15f, p);
+                    canvas.drawLine(cx - s * 0.25f, cy - s * 0.15f, cx + s * 0.3f, cy + s * 0.45f, p);
+                    break;
+                }
+                case 10: { // sun
+                    canvas.drawCircle(cx, cy, s * 0.5f, p);
+                    for (int i = 0; i < 8; i++) {
+                        double a = i * Math.PI / 4;
+                        canvas.drawLine(cx + (float)(Math.cos(a) * s * 0.72f), cy + (float)(Math.sin(a) * s * 0.72f),
+                                cx + (float)(Math.cos(a) * s), cy + (float)(Math.sin(a) * s), p);
+                    }
+                    break;
+                }
+                case 11: { // moon crescent
+                    android.graphics.Path mp = new android.graphics.Path();
+                    mp.arcTo(cx - s * 0.85f, cy - s * 0.9f, cx + s * 0.85f, cy + s * 0.9f, 55, 255, false);
+                    mp.arcTo(cx - s * 0.2f, cy - s * 0.7f, cx + s * 1.1f, cy + s * 0.7f, 235, -215, false);
+                    mp.close();
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawPath(mp, p);
+                    break;
+                }
+                case 12: { // sparkle
+                    android.graphics.Path st = new android.graphics.Path();
+                    st.moveTo(cx, cy - s);
+                    st.lineTo(cx + s * 0.26f, cy - s * 0.26f);
+                    st.lineTo(cx + s, cy);
+                    st.lineTo(cx + s * 0.26f, cy + s * 0.26f);
+                    st.lineTo(cx, cy + s);
+                    st.lineTo(cx - s * 0.26f, cy + s * 0.26f);
+                    st.lineTo(cx - s, cy);
+                    st.lineTo(cx - s * 0.26f, cy - s * 0.26f);
+                    st.close();
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawPath(st, p);
+                    break;
+                }
+                case 14: { // terminal plugin
+                    canvas.drawRoundRect(cx - s, cy - s * 0.8f, cx + s, cy + s * 0.8f, s * 0.2f, s * 0.2f, p);
+                    canvas.drawLine(cx - s * 0.5f, cy - s * 0.2f, cx - s * 0.15f, cy + s * 0.05f, p);
+                    canvas.drawLine(cx - s * 0.15f, cy + s * 0.05f, cx - s * 0.5f, cy + s * 0.3f, p);
+                    canvas.drawLine(cx + s * 0.05f, cy + s * 0.3f, cx + s * 0.5f, cy + s * 0.3f, p);
+                    break;
+                }
+                case 15: { // download
+                    canvas.drawLine(cx, cy - s * 0.9f, cx, cy + s * 0.35f, p);
+                    canvas.drawLine(cx - s * 0.45f, cy - s * 0.05f, cx, cy + s * 0.4f, p);
+                    canvas.drawLine(cx + s * 0.45f, cy - s * 0.05f, cx, cy + s * 0.4f, p);
+                    canvas.drawLine(cx - s * 0.85f, cy + s * 0.8f, cx + s * 0.85f, cy + s * 0.8f, p);
+                    break;
+                }
+                case 16: { // refresh arc
+                    canvas.drawArc(cx - s * 0.85f, cy - s * 0.85f, cx + s * 0.85f, cy + s * 0.85f, -40, 275, false, p);
+                    break;
+                }
+                case 17: { // link
+                    canvas.drawCircle(cx - s * 0.35f, cy, s * 0.45f, p);
+                    canvas.drawCircle(cx + s * 0.35f, cy, s * 0.45f, p);
+                    break;
+                }
+                case 13: // extera grid
+                default: {
+                    canvas.drawRoundRect(cx - s, cy - s, cx + s, cy + s, s * 0.25f, s * 0.25f, p);
+                    canvas.drawLine(cx, cy - s, cx, cy + s, p);
+                    canvas.drawLine(cx - s, cy, cx + s, cy, p);
+                    break;
+                }
+            }
+        }
+
+        @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private static class TogglePill extends View {

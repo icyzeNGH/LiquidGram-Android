@@ -109,7 +109,8 @@ public final class LiquidGlassBridge {
                 if (accent != null) {
                     accent.accentColor = color;
                     accent.accentColor2 = 0;
-                    accent.myMessagesAccentColor = 0;
+                    accent.myMessagesAccentColor = color;
+                    accent.myMessagesGradientAccentColor1 = 0;
                     accent.backgroundOverrideColor = -1;
                     accent.backgroundGradientOverrideColor1 = -1;
                     accent.backgroundGradientOverrideColor2 = -1;
