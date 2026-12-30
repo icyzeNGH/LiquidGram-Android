@@ -33,6 +33,7 @@ public class LiquidWallpaperView extends FrameLayout {
     private Surface videoSurface;
     private MediaPlayer mediaPlayer;
     private boolean playerPrepared;
+    private String currentVideoSource;
 
     private Drawable gifDrawable;
     private AnimatedImageDrawable animatedGif;
@@ -110,13 +111,19 @@ public class LiquidWallpaperView extends FrameLayout {
         if ("video".equals(type)) {
             gifDrawable = null;
             animatedGif = null;
-            textureView.setVisibility(VISIBLE);
-            if (textureView.isAvailable()) {
-                if (videoSurface == null && textureView.getSurfaceTexture() != null) {
-                    videoSurface = new Surface(textureView.getSurfaceTexture());
-                }
-                if (mediaPlayer == null) {
-                    startVideoPlayer();
+            String resolved = LiquidBuiltInWallpapers.resolvePlaybackSource(cfg.getWallpaperUri());
+            if (resolved == null || resolved.isEmpty()) {
+                stopVideoPlayer();
+                textureView.setVisibility(GONE);
+            } else {
+                textureView.setVisibility(VISIBLE);
+                if (textureView.isAvailable()) {
+                    if (videoSurface == null && textureView.getSurfaceTexture() != null) {
+                        videoSurface = new Surface(textureView.getSurfaceTexture());
+                    }
+                    if (mediaPlayer == null || !resolved.equals(currentVideoSource)) {
+                        startVideoPlayer();
+                    }
                 }
             }
         } else if ("gif".equals(type)) {
@@ -137,16 +144,20 @@ public class LiquidWallpaperView extends FrameLayout {
 
     private void startVideoPlayer() {
         String uriStr = LiquidGramConfig.get().getWallpaperUri();
-        if (uriStr.isEmpty()) {
+        if (uriStr == null || uriStr.isEmpty()) {
+            return;
+        }
+        String resolvedSource = LiquidBuiltInWallpapers.resolvePlaybackSource(uriStr);
+        if (resolvedSource == null || resolvedSource.isEmpty()) {
             return;
         }
         if (!textureView.isAvailable() && videoSurface == null) {
             return;
         }
         stopVideoPlayer();
+        currentVideoSource = resolvedSource;
         try {
             final MediaPlayer mp = new MediaPlayer();
-            String resolvedSource = LiquidBuiltInWallpapers.resolvePlaybackSource(uriStr);
             if (resolvedSource.startsWith("/")) {
                 mp.setDataSource(resolvedSource);
             } else {
@@ -187,6 +198,7 @@ public class LiquidWallpaperView extends FrameLayout {
 
     private void stopVideoPlayer() {
         playerPrepared = false;
+        currentVideoSource = null;
         if (mediaPlayer != null) {
             try {
                 mediaPlayer.reset();
@@ -316,7 +328,11 @@ public class LiquidWallpaperView extends FrameLayout {
             }
             String type = cfg.getWallpaperType();
             if ("video".equals(type)) {
-                super.dispatchDraw(canvas);
+                if (mediaPlayer != null && textureView.getVisibility() == VISIBLE) {
+                    super.dispatchDraw(canvas);
+                } else {
+                    LiquidWallpaperEngine.get().drawPresetAligned(canvas, getWidth(), getHeight(), this);
+                }
                 LiquidWallpaperEngine.get().drawScrim(canvas, 0, 0, getWidth(), getHeight());
             } else if ("gif".equals(type)) {
                 boolean drawn = false;

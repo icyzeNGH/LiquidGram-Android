@@ -5,6 +5,7 @@ import android.graphics.RectF;
 
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
@@ -135,6 +136,33 @@ public final class LiquidGlassBridge {
         return viewBackgroundColor(key, color);
     }
 
+    private static void drawWallpaperSlice(Canvas canvas, float left, float top, float right, float bottom) {
+        LiquidGramConfig cfg = LiquidGramConfig.get();
+        String type = cfg.getWallpaperType();
+        LiquidWallpaperView view = LiquidWallpaperEngine.get().getActiveWallpaperView();
+        if ("video".equals(type) || "gif".equals(type)) {
+            android.graphics.Bitmap frame = LiquidWallpaperEngine.get().getCaptureBitmapSnapshot();
+            if (frame != null && view != null && view.getWidth() > 0 && view.getHeight() > 0) {
+                float rw = view.getWidth(), rh = view.getHeight();
+                RectF clip = new RectF(left, top, right, bottom);
+                if (clip.intersect(0, 0, rw, rh)) {
+                    int sx1 = Math.max(0, Math.min(frame.getWidth() - 1, Math.round(clip.left / rw * frame.getWidth())));
+                    int sy1 = Math.max(0, Math.min(frame.getHeight() - 1, Math.round(clip.top / rh * frame.getHeight())));
+                    int sx2 = Math.max(sx1 + 1, Math.min(frame.getWidth(), Math.round(clip.right / rw * frame.getWidth())));
+                    int sy2 = Math.max(sy1 + 1, Math.min(frame.getHeight(), Math.round(clip.bottom / rh * frame.getHeight())));
+                    canvas.drawBitmap(frame, new android.graphics.Rect(sx1, sy1, sx2, sy2), clip,
+                            LiquidWallpaperEngine.get().getBitmapPaint());
+                    LiquidWallpaperEngine.get().drawScrim(canvas, left, top, right - left, bottom - top);
+                    return;
+                }
+            }
+        }
+        float lw = view != null && view.getWidth() > 0 ? view.getWidth() : right;
+        float lh = view != null && view.getHeight() > 0 ? view.getHeight() : bottom;
+        LiquidWallpaperEngine.get().drawPreset(canvas, 0, 0, lw, lh, cfg.getWallpaperPreset());
+        LiquidWallpaperEngine.get().drawScrim(canvas, left, top, right - left, bottom - top);
+    }
+
     /** Draws the live wallpaper into a capture canvas (contentView coordinates). Returns false when it is off. */
     public static boolean drawWallpaperIntoCapture(Canvas canvas, android.view.View contentView) {
         try {
@@ -166,8 +194,48 @@ public final class LiquidGlassBridge {
     public static int dialogListScrimColor() {
         int base = Theme.getColor(Theme.key_windowBackgroundWhite);
         if (isFullGlass() && LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
-            return Theme.multAlpha(base, Math.max(0.22f, LiquidGramConfig.get().getGlassTintAlpha()));
+            return 0x00000000;
         }
         return base;
+    }
+
+    /** Draws the live wallpaper under glass lens sources instead of an opaque theme under-color. */
+    public static boolean drawWallpaperForGlassSource(Canvas canvas, float left, float top, float right, float bottom) {
+        try {
+            LiquidGramConfig cfg = LiquidGramConfig.get();
+            if (!cfg.isLiveWallpaperEverywhere()) return false;
+            canvas.save();
+            canvas.clipRect(left, top, right, bottom);
+            drawWallpaperSlice(canvas, left, top, right, bottom);
+            canvas.restore();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static final android.graphics.Paint rowCardPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Paint rowStrokePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final RectF rowCardRect = new RectF();
+
+    public static void drawChatRowGlass(Canvas canvas, float w, float h, boolean pinned) {
+        try {
+            LiquidGramConfig cfg = LiquidGramConfig.get();
+            if (!cfg.isLiveWallpaperEverywhere() || !cfg.isFullGlass() || w <= 0 || h <= 0) return;
+            int base = Theme.isCurrentThemeDark() ? 0xFF0D1628 : 0xFFEFF4FC;
+            float a = Math.max(0.46f, Math.min(0.82f, cfg.getRowAlphaIdle() + 0.22f));
+            int color = ColorUtils.setAlphaComponent(base, Math.round(a * 255f));
+            float l = AndroidUtilities.dp(8), r = w - AndroidUtilities.dp(8);
+            float t = AndroidUtilities.dp(3), b = h - AndroidUtilities.dp(3);
+            rowCardRect.set(l, t, r, b);
+            rowCardPaint.setColor(color);
+            canvas.drawRoundRect(rowCardRect, AndroidUtilities.dp(15), AndroidUtilities.dp(15), rowCardPaint);
+            rowStrokePaint.setStyle(android.graphics.Paint.Style.STROKE);
+            rowStrokePaint.setStrokeWidth(AndroidUtilities.dp(0.8f));
+            rowStrokePaint.setColor(pinned ? ColorUtils.setAlphaComponent(cfg.getAccentColor(), 0x99)
+                    : 0x2EFFFFFF);
+            canvas.drawRoundRect(rowCardRect, AndroidUtilities.dp(15), AndroidUtilities.dp(15), rowStrokePaint);
+        } catch (Throwable ignored) {
+        }
     }
 }

@@ -139,7 +139,9 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
             throw new IllegalStateException();
         }
 
-        if (underSource != null) {
+        if (org.telegram.messenger.liquidgram.LiquidGlassBridge.drawWallpaperForGlassSource(canvas, left, top, right, bottom)) {
+            // live wallpaper replaces the opaque under-color
+        } else if (underSource != null) {
             underSource.draw(canvas, left, top, right, bottom);
         }
         canvas.save();

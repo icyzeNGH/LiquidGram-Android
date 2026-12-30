@@ -980,7 +980,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || (!org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass() && !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider))) {
+                if (org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass() && org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+                    org.telegram.messenger.liquidgram.LiquidGlassBridge.drawWallpaperIntoCapture(canvas, DialogsActivity.this.fragmentView);
+                    int keep = blurScrimPaint.getAlpha();
+                    blurScrimPaint.setAlpha(Math.round(255 * org.telegram.messenger.liquidgram.LiquidGramConfig.get().getGlassTintAlpha()));
+                    canvas.drawRect(rectTmp, blurScrimPaint);
+                    blurScrimPaint.setAlpha(keep);
+                    return;
+                }
                 canvas.drawRect(rectTmp, blurScrimPaint);
                 return;
             }

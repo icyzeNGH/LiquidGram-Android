@@ -225,6 +225,15 @@ public class LiquidWallpaperEngine {
     }
 
     /** Called on the UI thread by an active wallpaper view ticker. */
+    public synchronized Bitmap getCaptureBitmapSnapshot() {
+        return captureBitmap;
+    }
+
+    public synchronized Paint getBitmapPaint() {
+        ensureShaders();
+        return bitmapPaint;
+    }
+
     public void tickFrame(LiquidWallpaperView sourceView) {
         try {
             frameCounter++;
@@ -303,10 +312,20 @@ public class LiquidWallpaperEngine {
     private void drawContent(Canvas canvas, float l, float t, float w, float h, String type, LiquidWallpaperView view) {
         if ("video".equals(type) || "gif".equals(type)) {
             Bitmap frame = captureBitmap;
-            if (frame != null && !frame.isRecycled()) {
-                dstRect.set(l, t, l + w, t + h);
-                canvas.drawBitmap(frame, null, dstRect, bitmapPaint);
-                return;
+            if (frame != null && !frame.isRecycled() && frame.getWidth() > 0 && frame.getHeight() > 0
+                    && view != null && view.getWidth() > 0 && view.getHeight() > 0) {
+                float rw = view.getWidth(), rh = view.getHeight();
+                RectF clip = new RectF(l, t, l + w, t + h);
+                if (clip.intersect(0, 0, rw, rh)) {
+                    int sx1 = Math.max(0, Math.min(frame.getWidth() - 1, Math.round(clip.left / rw * frame.getWidth())));
+                    int sy1 = Math.max(0, Math.min(frame.getHeight() - 1, Math.round(clip.top / rh * frame.getHeight())));
+                    int sx2 = Math.max(sx1 + 1, Math.min(frame.getWidth(), Math.round(clip.right / rw * frame.getWidth())));
+                    int sy2 = Math.max(sy1 + 1, Math.min(frame.getHeight(), Math.round(clip.bottom / rh * frame.getHeight())));
+                    Rect src = new Rect(sx1, sy1, sx2, sy2);
+                    dstRect.set(clip.left, clip.top, clip.right, clip.bottom);
+                    canvas.drawBitmap(frame, src, dstRect, bitmapPaint);
+                    return;
+                }
             }
         }
         drawPreset(canvas, l, t, w, h, LiquidGramConfig.get().getWallpaperPreset());
@@ -325,10 +344,12 @@ public class LiquidWallpaperEngine {
                     String type = cfg.getWallpaperType();
                     // Align preset to the full wallpaper area rather than each small glass piece.
                     if (!"video".equals(type) && !"gif".equals(type)) {
-                        canvas.getClipBounds(clipTmp);
-                        drawPreset(canvas, clipTmp.left, clipTmp.top,
-                                Math.max(clipTmp.width(), right - left),
-                                Math.max(clipTmp.height(), bottom - top), cfg.getWallpaperPreset());
+                        float lw = view != null && view.getWidth() > 0 ? view.getWidth() : right;
+                        float lh = view != null && view.getHeight() > 0 ? view.getHeight() : bottom;
+                        canvas.save();
+                        canvas.clipRect(left, top, right, bottom);
+                        drawPreset(canvas, 0, 0, lw, lh, cfg.getWallpaperPreset());
+                        canvas.restore();
                     } else {
                         drawContent(canvas, left, top, right - left, bottom - top, type, view);
                     }

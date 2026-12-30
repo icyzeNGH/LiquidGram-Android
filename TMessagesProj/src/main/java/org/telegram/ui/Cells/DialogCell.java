@@ -4081,6 +4081,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         if (!visibleOnScreen) {
             return;
         }
+        org.telegram.messenger.liquidgram.LiquidGlassBridge.drawChatRowGlass(canvas, getMeasuredWidth(), getMeasuredHeight(), getIsPinned());
 
         boolean needInvalidate = false;
 
