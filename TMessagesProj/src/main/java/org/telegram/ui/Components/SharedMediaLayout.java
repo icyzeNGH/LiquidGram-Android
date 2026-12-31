@@ -454,6 +454,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             // the photos page is wider by its -1dp margins and its neighbour moves by that width: past the sides,
             // so that no gap opens between the pages during a swipe
             final int side = dp(2);
+            if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+                return;
+            }
             if (wallpaper != null) {
                 canvas.save();
                 canvas.clipRect(-side, top, getWidth() + side, bottom);
@@ -3175,8 +3178,10 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
                 @Override
                 protected void onDraw(Canvas canvas) {
-                    backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
-                    canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+                    if (!org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+                        backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                        canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+                    }
                     super.onDraw(canvas);
                 }
             };
