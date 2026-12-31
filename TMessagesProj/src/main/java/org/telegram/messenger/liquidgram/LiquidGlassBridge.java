@@ -33,7 +33,7 @@ public final class LiquidGlassBridge {
         if (!LiquidGramConfig.get().isFullGlass()) {
             return color;
         }
-        float a = LiquidGramConfig.get().isLiveWallpaperEverywhere() ? 0.12f : LiquidGramConfig.get().getGlassTintAlpha();
+        float a = LiquidGramConfig.get().isLiveWallpaperEverywhere() ? 0.16f : LiquidGramConfig.get().getGlassTintAlpha();
         return Theme.multAlpha(color, a);
     }
 
@@ -341,6 +341,42 @@ public final class LiquidGlassBridge {
             return true;
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    private static android.graphics.RenderNode wallpaperLensNode;
+    private static android.graphics.RenderEffect wallpaperLensEffect;
+    private static int wallpaperLensNodeW = -1, wallpaperLensNodeH = -1;
+
+    /** Draws a frosted blurred live-wallpaper frame into a glass RenderNode source so the lens body has real blur. */
+    public static boolean drawBlurredWallpaperIntoCapture(Canvas canvas, android.view.View contentView) {
+        try {
+            if (!LiquidGramConfig.get().isLiveWallpaperEverywhere()) return false;
+            LiquidWallpaperView view = LiquidWallpaperEngine.get().getActiveWallpaperView();
+            if (view == null) return false;
+            int w = contentView.getWidth(), h = contentView.getHeight();
+            if (w <= 0 || h <= 0) return false;
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                if (wallpaperLensNode == null) {
+                    wallpaperLensNode = new android.graphics.RenderNode("lgWallpaperLens");
+                    wallpaperLensEffect = android.graphics.RenderEffect.createBlurEffect(AndroidUtilities.dp(14f), AndroidUtilities.dp(14f), android.graphics.Shader.TileMode.CLAMP);
+                    wallpaperLensNode.setRenderEffect(wallpaperLensEffect);
+                }
+                if (wallpaperLensNodeW != w || wallpaperLensNodeH != h) {
+                    wallpaperLensNodeW = w; wallpaperLensNodeH = h;
+                    wallpaperLensNode.setPosition(0, 0, w, h);
+                }
+                Canvas rc = wallpaperLensNode.beginRecording();
+                rc.drawColor(0xFF0E1628);
+                LiquidWallpaperEngine.get().drawWallpaperForCapture(rc, contentView);
+                wallpaperLensNode.endRecording();
+                canvas.drawRenderNode(wallpaperLensNode);
+                return true;
+            }
+            LiquidWallpaperEngine.get().drawWallpaperForCapture(canvas, contentView);
+            return true;
+        } catch (Throwable ignored) {
+            return drawWallpaperIntoCapture(canvas, contentView);
         }
     }
 }

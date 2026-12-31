@@ -436,7 +436,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         boolean hasPadding;
 
         int liquidThickness;
-        float liquidIntensity = 0.75f;
+        float liquidIntensity = 1.05f;
         float liquidIndex = 1.5f;
 
         float strokeWidthTop;
@@ -760,7 +760,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private boolean isLiquidGlassEffectEnabled() {
-        return liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
+        return (liquidGlassEffectAllowed || org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass()) && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
     }
 
     private GlassSource pickSource() {
@@ -1289,7 +1289,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
                 final RectF body = boundProps.body;
                 final int thickness = Math.max(Math.min(
-                    boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness,
+                    boundProps.liquidThickness <= 0 ? dp(14) : boundProps.liquidThickness,
                     (int) (Math.min(body.width(), body.height()) / 5)), 1);
 
                 if (boundProps.hasArrow()) {

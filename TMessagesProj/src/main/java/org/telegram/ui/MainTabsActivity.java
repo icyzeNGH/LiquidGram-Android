@@ -239,7 +239,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 final int width = fragmentView.getMeasuredWidth();
                 final int height = fragmentView.getMeasuredHeight();
 
-                if (!org.telegram.messenger.liquidgram.LiquidGlassBridge.drawWallpaperIntoCapture(canvas, contentView)) {
+                if (!org.telegram.messenger.liquidgram.LiquidGlassBridge.drawBlurredWallpaperIntoCapture(canvas, contentView)) {
                     canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
                 }
 

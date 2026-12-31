@@ -978,39 +978,43 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return result;
         }
 
+        private org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable actionBarGlassDrawable;
+
         @Override
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
             if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+                if (canvas.isHardwareAccelerated() && iBlur3SourceGlass != null && org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass()) {
+                    if (actionBarGlassDrawable == null) {
+                        actionBarGlassDrawable = iBlur3FactoryLiquidGlass.create(null, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+                        actionBarGlassDrawable.setRadius(0);
+                        actionBarGlassDrawable.setPadding(0);
+                    }
+                    int gw = rectTmp.width(), gh = rectTmp.height();
+                    actionBarGlassDrawable.setBounds(rectTmp.left, rectTmp.top + Math.round(y), rectTmp.right, rectTmp.bottom + Math.round(y));
+                    actionBarGlassDrawable.setSourceOffset(0, 0);
+                    canvas.save();
+                    canvas.translate(0, -y);
+                    actionBarGlassDrawable.draw(canvas);
+                    canvas.restore();
+                    return;
+                }
                 canvas.save();
                 canvas.clipRect(rectTmp);
-                org.telegram.messenger.liquidgram.LiquidGlassBridge.drawWallpaperIntoCapture(canvas, this);
+                org.telegram.messenger.liquidgram.LiquidGlassBridge.drawBlurredWallpaperIntoCapture(canvas, this);
                 canvas.restore();
                 final int keepA = blurScrimPaint.getAlpha();
-                blurScrimPaint.setAlpha(18);
+                blurScrimPaint.setAlpha(Math.round(255 * 0.22f));
                 canvas.drawRect(rectTmp, blurScrimPaint);
                 blurScrimPaint.setAlpha(keepA);
                 return;
             }
-            boolean lgGlass = org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()
-                    && org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass();
-            if (!lgGlass && (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider))) {
-                if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
-                    org.telegram.messenger.liquidgram.LiquidGlassBridge.drawWallpaperIntoCapture(canvas, DialogsActivity.this.fragmentView);
-                    int keep = blurScrimPaint.getAlpha();
-                    blurScrimPaint.setAlpha(Math.round(255 * org.telegram.messenger.liquidgram.LiquidGramConfig.get().getGlassTintAlpha()));
-                    canvas.drawRect(rectTmp, blurScrimPaint);
-                    blurScrimPaint.setAlpha(keep);
-                    return;
-                }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
                 canvas.drawRect(rectTmp, blurScrimPaint);
                 return;
             }
 
             final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
             int blurAlpha = isThemeLight ? 216 : ChatActivity.ACTION_BAR_BLUR_ALPHA;
-            if (org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass()) {
-                blurAlpha = Math.round(255 * org.telegram.messenger.liquidgram.LiquidGramConfig.get().getGlassTintAlpha());
-            }
             canvas.save();
             canvas.translate(0, -y);
             iBlur3SourceGlassFrosted.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
