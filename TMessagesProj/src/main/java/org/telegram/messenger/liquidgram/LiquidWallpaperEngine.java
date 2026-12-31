@@ -236,7 +236,7 @@ public class LiquidWallpaperEngine {
             String type = LiquidGramConfig.get().getWallpaperType();
             // Throttle expensive GPU readback + full glass re-capture to ~30Hz so UI scroll stays at native 120Hz.
             long nowMs = android.os.SystemClock.uptimeMillis();
-            if (nowMs - lastHeavyCaptureMs < 33L) return;
+            if (nowMs - lastHeavyCaptureMs < 40L) return;
             lastHeavyCaptureMs = nowMs;
             if ("video".equals(type) || "gif".equals(type)) {
                 synchronized (this) {
@@ -320,14 +320,19 @@ public class LiquidWallpaperEngine {
             if (frame != null && !frame.isRecycled() && frame.getWidth() > 0 && frame.getHeight() > 0
                     && view != null && view.getWidth() > 0 && view.getHeight() > 0) {
                 float rw = view.getWidth(), rh = view.getHeight();
-                RectF clip = new RectF(l, t, l + w, t + h);
-                if (clip.intersect(0, 0, rw, rh)) {
-                    int sx1 = Math.max(0, Math.min(frame.getWidth() - 1, Math.round(clip.left / rw * frame.getWidth())));
-                    int sy1 = Math.max(0, Math.min(frame.getHeight() - 1, Math.round(clip.top / rh * frame.getHeight())));
-                    int sx2 = Math.max(sx1 + 1, Math.min(frame.getWidth(), Math.round(clip.right / rw * frame.getWidth())));
-                    int sy2 = Math.max(sy1 + 1, Math.min(frame.getHeight(), Math.round(clip.bottom / rh * frame.getHeight())));
-                    dstRect.set(clip.left, clip.top, clip.right, clip.bottom);
-                    canvas.drawBitmap(frame, new Rect(sx1, sy1, sx2, sy2), dstRect, bitmapPaint);
+                float cl = l, ct = t, cr = l + w, cb = t + h;
+                if (cr > rw) cr = rw;
+                if (cb > rh) cb = rh;
+                if (cl < 0) cl = 0;
+                if (ct < 0) ct = 0;
+                if (cr > cl + 0.5f && cb > ct + 0.5f) {
+                    int sx1 = Math.max(0, Math.min(frame.getWidth() - 1, Math.round(cl / rw * frame.getWidth())));
+                    int sy1 = Math.max(0, Math.min(frame.getHeight() - 1, Math.round(ct / rh * frame.getHeight())));
+                    int sx2 = Math.max(sx1 + 1, Math.min(frame.getWidth(), Math.round(cr / rw * frame.getWidth())));
+                    int sy2 = Math.max(sy1 + 1, Math.min(frame.getHeight(), Math.round(cb / rh * frame.getHeight())));
+                    dstRect.set(cl, ct, cr, cb);
+                    clipTmp.set(sx1, sy1, sx2, sy2);
+                    canvas.drawBitmap(frame, clipTmp, dstRect, bitmapPaint);
                     return;
                 }
             }

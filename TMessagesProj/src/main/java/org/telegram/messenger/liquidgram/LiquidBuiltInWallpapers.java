@@ -33,8 +33,13 @@ public final class LiquidBuiltInWallpapers {
         public final String ghUrl;
         public final String mixkitUrl;
         public final int thumbRes;
+        public final int accentColor;
 
         Item(int index, String name, String tag, String key, String ghUrl, String mixkitUrl, int thumbRes) {
+            this(index, name, tag, key, ghUrl, mixkitUrl, thumbRes, 0);
+        }
+
+        Item(int index, String name, String tag, String key, String ghUrl, String mixkitUrl, int thumbRes, int accentColor) {
             this.index = index;
             this.name = name;
             this.tag = tag;
@@ -43,6 +48,7 @@ public final class LiquidBuiltInWallpapers {
             this.ghUrl = ghUrl;
             this.mixkitUrl = mixkitUrl;
             this.thumbRes = thumbRes;
+            this.accentColor = accentColor;
         }
 
         public String videoUrl() {
@@ -66,6 +72,11 @@ public final class LiquidBuiltInWallpapers {
 
     public static final Item[] ITEMS = {
             new Item(0, "Северное сияние", "LiquidGram", "lg_aurora", defaultVideoUri(), defaultVideoUri(), R.drawable.lg_default_thumb),
+            new Item(10, "Коралловый шёлк", "Акцент", "lg_wp_coral", rawUri(R.raw.lg_wp_coral), rawUri(R.raw.lg_wp_coral), R.drawable.lg_wp_coral_thumb, 0xFFFF9E7D),
+            new Item(11, "Бирюзовое сияние", "Акцент", "lg_wp_mint", rawUri(R.raw.lg_wp_mint), rawUri(R.raw.lg_wp_mint), R.drawable.lg_wp_mint_thumb, 0xFF4CE8C2),
+            new Item(12, "Индиго волны", "Акцент", "lg_wp_indigo", rawUri(R.raw.lg_wp_indigo), rawUri(R.raw.lg_wp_indigo), R.drawable.lg_wp_indigo_thumb, 0xFF9B95FF),
+            new Item(13, "Пурпурный шёлк", "Акцент", "lg_wp_plum", rawUri(R.raw.lg_wp_plum), rawUri(R.raw.lg_wp_plum), R.drawable.lg_wp_plum_thumb, 0xFFB478FF),
+            new Item(14, "Янтарное течение", "Акцент", "lg_wp_sunset", rawUri(R.raw.lg_wp_sunset), rawUri(R.raw.lg_wp_sunset), R.drawable.lg_wp_sunset_thumb, 0xFFF5B544),
             new Item(1, "Перламутровый шёлк", "Шёлк", "px_113148", rawUri(R.raw.px_live_1), rawUri(R.raw.px_live_1), R.drawable.px_thumb_1),
             new Item(2, "Тёплые переливы", "Шёлк", "px_75476", rawUri(R.raw.px_live_2), rawUri(R.raw.px_live_2), R.drawable.px_thumb_2),
             new Item(3, "Пурпурная волна", "Шёлк", "px_75348", rawUri(R.raw.px_live_3), rawUri(R.raw.px_live_3), R.drawable.px_thumb_3)
@@ -137,6 +148,11 @@ public final class LiquidBuiltInWallpapers {
         String source = isVideoCached(item) ? getCachedVideoFile(item).getAbsolutePath() : item.mixkitUrl;
         cfg.setWallpaperVideo(source);
         cfg.setLiveWallpaperEverywhere(true);
+        if (item.accentColor != 0) {
+            // Wallpapers tagged as accent-changing apply their matching accent (toggles, bubbles, UI) immediately.
+            LiquidThemeAdapter.setAutoThemeEnabled(false);
+            LiquidGlassBridge.applyAccentColor(item.accentColor);
+        }
         LiquidWallpaperEngine.get().refreshAllWallpaperViews();
         cfg.notifyListeners();
         LiquidThemeAdapter.onWallpaperApplied(getThumb(item));

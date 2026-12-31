@@ -215,7 +215,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         if (wall != null) {
             final LiquidGramConfig cfg = LiquidGramConfig.get();
             TextView hint = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteGrayText2, false);
-            hint.setText("Нажми на превью — живые обои включатся сразу. Видео кэшируется и работает офлайн.");
+            hint.setText("Нажми на превью — обои включатся сразу. Обои с цветной точкой (✦) меняют акцент и пузыри под себя.");
             hint.setPadding(dp(6), dp(2), dp(6), dp(6));
             wall.addView(hint);
 
@@ -495,7 +495,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
                 "Линза, преломление, блюр и прозрачность панелей",
                 null, 5, 0xFF0EA5E9, "glass");
         addHomeButton(sectionBtnBox(), "Живые обои",
-                "Встроенные, свои видео и GIF, плавность FPS",
+                "Встроенные, свои видео и GIF, обои с акцентом",
                 null, 18, 0xFF3B82F6, "wall");
         addHomeButton(sectionBtnBox(), "Тема и акцент",
                 "Темы клиента, стилевые карточки акцента и автоцвет",
@@ -505,7 +505,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
                 null, 13, 0xFF10B981, "extera");
         addHomeButton(sectionBtnBox(), "Обновления и о проекте",
                 "Проверка релизов, автоскачивание и GitHub",
-                "1.0.2", 16, 0xFF06B6D4, "update");
+                "1.0.3", 16, 0xFF06B6D4, "update");
 
         TextView footer = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteGrayText2, false);
         footer.setText("LiquidGram " + BuildConfig.VERSION_NAME + " · FULL RELEASE");
@@ -774,8 +774,19 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         else iv.setBackgroundColor(0xFF2D2540);
         card.addView(iv, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
+        if (item.accentColor != 0) {
+            View dot = new View(getContext());
+            GradientDrawable dd = new GradientDrawable();
+            dd.setShape(GradientDrawable.OVAL);
+            dd.setColor(item.accentColor);
+            dd.setStroke(dp(2), 0xFFFFFFFF);
+            dot.setBackground(dd);
+            FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.TOP | Gravity.RIGHT);
+            dlp.setMargins(0, dp(6), dp(6), 0);
+            card.addView(dot, dlp);
+        }
         TextView label = new TextView(getContext());
-        label.setText(item.name);
+        label.setText(item.accentColor != 0 ? "✦ " + item.name : item.name);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         label.setTypeface(Typeface.DEFAULT_BOLD);
         label.setTextColor(Color.WHITE);
@@ -799,7 +810,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
 
         card.setOnClickListener(v -> {
             LiquidBuiltInWallpapers.applyInstant(item);
-            Toast.makeText(getContext(), "Живые обои: " + item.name, Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Живые обои: " + item.name + (item.accentColor != 0 ? " + акцент" : ""), Toast.LENGTH_SHORT).show();
             rebuildContent();
         });
         return card;

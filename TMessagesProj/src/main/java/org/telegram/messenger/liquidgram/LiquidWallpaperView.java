@@ -54,7 +54,11 @@ public class LiquidWallpaperView extends FrameLayout {
                     return;
                 }
                 LiquidWallpaperEngine.get().tickFrame(LiquidWallpaperView.this);
-                invalidate();
+                // TextureView updates its hardware layer directly for video; full-view invalidate would
+                // force a redundant full-screen redraw of the hierarchy 60 times a second.
+                if (!"video".equals(LiquidGramConfig.get().getWallpaperType())) {
+                    invalidate();
+                }
             } catch (Throwable e) {
                 FileLog.e("LiquidGram: wallpaper tick failed", e);
             }
