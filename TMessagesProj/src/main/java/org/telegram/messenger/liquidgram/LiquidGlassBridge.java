@@ -33,7 +33,8 @@ public final class LiquidGlassBridge {
         if (!LiquidGramConfig.get().isFullGlass()) {
             return color;
         }
-        return Theme.multAlpha(color, LiquidGramConfig.get().getGlassTintAlpha());
+        float a = LiquidGramConfig.get().isLiveWallpaperEverywhere() ? 0.12f : LiquidGramConfig.get().getGlassTintAlpha();
+        return Theme.multAlpha(color, a);
     }
 
     /** Keeps window backgrounds translucent so the global live wallpaper shows underneath. */
@@ -179,36 +180,93 @@ public final class LiquidGlassBridge {
     }
 
     private static final android.graphics.Paint glassBubbleBasePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Paint glassBubbleVeilPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private static final android.graphics.Paint glassBubbleTintPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private static final android.graphics.Paint glassBubbleStrokePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Matrix bubbleCanvasMatrix = new android.graphics.Matrix();
+    private static final RectF bubbleDstRect = new RectF();
+    private static final android.graphics.Rect bubbleSrcRect = new android.graphics.Rect();
 
-    /** Draws a multi-layer LiquidGlass bubble (base frosted glass + tint + rim stroke) using exact bubble path. */
+    /** Draws a LiquidGlass bubble with real blurred live-wallpaper slice inside, natural colors and rim light. */
     public static void drawGlassBubble(org.telegram.ui.ActionBar.MessageDrawable md, Canvas canvas, boolean out, boolean selected, float cellAlpha) {
         float a = Math.max(0f, Math.min(1f, cellAlpha));
         if (a <= 0.01f) return;
 
-        // 1. Frosted contrast base so white bubble text stays readable over bright silk wallpapers.
-        int baseRgb = Theme.isCurrentThemeDark() ? 0xFF101B2F : 0xFFF2F6FF;
-        int baseAlpha = Math.round((Theme.isCurrentThemeDark() ? 118 : 205) * a); // ~46% dark base on dark theme
         glassBubbleBasePaint.setStyle(android.graphics.Paint.Style.FILL);
-        glassBubbleBasePaint.setColor(ColorUtils.setAlphaComponent(baseRgb, Math.max(1, baseAlpha)));
-        md.draw(canvas, glassBubbleBasePaint);
+        glassBubbleBasePaint.setColor(ColorUtils.setAlphaComponent(0xFF101B2F, Math.round(0.42f * a * 255f)));
 
-        // 2. Accent-tinted glass layer (own bubbles) or soft glass sheen (peer bubbles).
-        glassBubbleTintPaint.setStyle(android.graphics.Paint.Style.FILL);
-        if (out) {
-            int accent = LiquidGramConfig.get().getAccentColor();
-            glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(accent, Math.round((selected ? 0.56f : 0.42f) * a * 255f)));
+        android.graphics.Path bubblePath = null;
+        try { bubblePath = md.makePath(); } catch (Throwable ignored) { }
+        android.graphics.Rect b = md.getBounds();
+
+        if (bubblePath != null && b.width() > 0 && b.height() > 0) {
+            canvas.save();
+            canvas.clipPath(bubblePath);
+            LiquidWallpaperView wv = LiquidWallpaperEngine.get().getActiveWallpaperView();
+            android.graphics.Bitmap frame = LiquidWallpaperEngine.get().getCaptureBitmapSnapshot();
+            boolean drewFrame = false;
+            if (frame != null && !frame.isRecycled() && wv != null && wv.getWidth() > 0 && wv.getHeight() > 0) {
+                try {
+                    canvas.getMatrix(bubbleCanvasMatrix);
+                    float[] pts = new float[]{b.left, b.top};
+                    bubbleCanvasMatrix.mapPoints(pts);
+                    float tx = pts[0] - b.left, ty = pts[1] - b.top;
+                    float rw = wv.getWidth(), rh = wv.getHeight();
+                    RectF clip = new RectF(b.left + tx, b.top + ty, b.right + tx, b.bottom + ty);
+                    if (clip.intersect(0, 0, rw, rh) && clip.width() > 0.5f && clip.height() > 0.5f) {
+                        bubbleDstRect.set(clip.left - tx, clip.top - ty, clip.right - tx, clip.bottom - ty);
+                        int fw = frame.getWidth(), fh = frame.getHeight();
+                        int sx1 = Math.max(0, Math.min(fw - 1, Math.round(clip.left / rw * fw)));
+                        int sy1 = Math.max(0, Math.min(fh - 1, Math.round(clip.top / rh * fh)));
+                        int sx2 = Math.max(sx1 + 1, Math.min(fw, Math.round(clip.right / rw * fw)));
+                        int sy2 = Math.max(sy1 + 1, Math.min(fh, Math.round(clip.bottom / rh * fh)));
+                        bubbleSrcRect.set(sx1, sy1, sx2, sy2);
+                        canvas.drawBitmap(frame, bubbleSrcRect, bubbleDstRect, LiquidWallpaperEngine.get().getBitmapPaint());
+                        drewFrame = true;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            if (!drewFrame) {
+                md.draw(canvas, glassBubbleBasePaint);
+            } else {
+                // Neutral frosted glass veil: natural desaturated contrast, not a solid color fill.
+                glassBubbleVeilPaint.setColor(ColorUtils.setAlphaComponent(0xFF0E1628, Math.round((Theme.isCurrentThemeDark() ? 0.34f : 0.22f) * a * 255f)));
+                canvas.drawRect(b.left, b.top, b.right, b.bottom, glassBubbleVeilPaint);
+            }
+            if (out) {
+                int accent = LiquidGramConfig.get().getAccentColor();
+                glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(accent, Math.round((selected ? 0.20f : 0.12f) * a * 255f)));
+                canvas.drawRect(b.left, b.top, b.right, b.bottom, glassBubbleTintPaint);
+            }
+            canvas.restore();
         } else {
-            glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round(0.06f * a * 255f)));
+            md.draw(canvas, glassBubbleBasePaint);
         }
-        md.draw(canvas, glassBubbleTintPaint);
 
-        // 3. Glass rim highlight stroke around the exact bubble outline (with tail).
+        // Crisp glass rim stroke on exact bubble outline (with tail).
         glassBubbleStrokePaint.setStyle(android.graphics.Paint.Style.STROKE);
         glassBubbleStrokePaint.setStrokeWidth(AndroidUtilities.dp(1f));
-        glassBubbleStrokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round((selected ? 0.42f : 0.24f) * a * 255f)));
+        glassBubbleStrokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round((selected ? 0.40f : 0.26f) * a * 255f)));
         md.draw(canvas, glassBubbleStrokePaint);
+    }
+
+    private static boolean adjustingTextColor = false;
+
+    /** Makes message preview text bright and readable over translucent glass. */
+    public static int adjustTextColor(int key, int original) {
+        if (adjustingTextColor) return original;
+        if (!LiquidGramConfig.get().isLiveWallpaperEverywhere() && !LiquidGramConfig.get().isLiveWallpaperInChats()) return original;
+        try {
+            if (key == Theme.key_chats_message || key == Theme.key_chats_message_threeLines || key == Theme.key_chats_messageArchived) {
+                adjustingTextColor = true;
+                return Theme.isCurrentThemeDark() ? 0xFFEDF2FA : 0xFF1F2A3C;
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            adjustingTextColor = false;
+        }
+        return original;
     }
 
     public static boolean isTabsGlassEnabled() {

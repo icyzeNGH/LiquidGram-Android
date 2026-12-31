@@ -18,7 +18,7 @@ public class RenderNodeEffects {
     public static RenderEffect getSaturationX2RenderEffect() {
         if (saturationUpX2Effect == null) {
             final ColorMatrix colorMatrix = new ColorMatrix();
-            colorMatrix.setSaturation(2f);
+            colorMatrix.setSaturation(1f);
             saturationUpX2Effect = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(colorMatrix));
         }
 
@@ -28,7 +28,7 @@ public class RenderNodeEffects {
     public static RenderEffect getSaturationX3RenderEffect() {
         if (saturationUpX3Effect == null) {
             final ColorMatrix colorMatrix = new ColorMatrix();
-            colorMatrix.setSaturation(3f);
+            colorMatrix.setSaturation(1f);
             saturationUpX3Effect = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(colorMatrix));
         }
 
@@ -38,7 +38,7 @@ public class RenderNodeEffects {
     public static RenderEffect getSaturationX4RenderEffect() {
         if (saturationUpX4Effect == null) {
             final ColorMatrix colorMatrix = new ColorMatrix();
-            colorMatrix.setSaturation(4f);
+            colorMatrix.setSaturation(1f);
             saturationUpX4Effect = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(colorMatrix));
         }
 
@@ -47,7 +47,7 @@ public class RenderNodeEffects {
 
     public static RenderEffect createSaturationXRenderEffect(float x) {
         final ColorMatrix colorMatrix = new ColorMatrix();
-        colorMatrix.setSaturation(x);
+        colorMatrix.setSaturation(1f);
         return RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(colorMatrix));
     }
 }

@@ -9276,7 +9276,7 @@ public class Theme {
             return 0x00ffffff;
         }
         if (provider != null) {
-            return provider.getColor(key);
+            return org.telegram.messenger.liquidgram.LiquidGlassBridge.adjustTextColor(key, provider.getColor(key));
         }
         return getColor(key, null, true);
     }
@@ -9292,7 +9292,7 @@ public class Theme {
                     return compactColor;
                 }
             }
-            return provider.getColor(key);
+            return org.telegram.messenger.liquidgram.LiquidGlassBridge.adjustTextColor(key, provider.getColor(key));
         }
         return getColor(key);
     }
@@ -9320,7 +9320,7 @@ public class Theme {
         if (key == key_divider && !resolvingDividerColor && ExteraConfig.getDividerStyle() != DividerStyle.LINE) {
             return 0x00ffffff;
         }
-        return getRawColor(key, isDefault, ignoreAnimation);
+        return org.telegram.messenger.liquidgram.LiquidGlassBridge.adjustTextColor(key, getRawColor(key, isDefault, ignoreAnimation));
     }
 
     private static boolean resolvingDividerColor;
