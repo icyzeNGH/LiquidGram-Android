@@ -18,15 +18,15 @@ public final class LiquidGlassBridge {
     }
 
     public static boolean isFullGlass() {
-        return LiquidGramConfig.get().isFullGlass();
+        try { return LiquidGramConfig.get().isFullGlass(); } catch (Throwable t) { return false; }
     }
 
     /** Replaces high solid tints (~0.76-0.93) of liquid-glass surfaces with LiquidGram's glass tint alpha. */
     public static float glassAlpha(float originalAlpha) {
-        if (!LiquidGramConfig.get().isFullGlass()) {
-            return originalAlpha;
-        }
-        return LiquidGramConfig.get().getGlassTintAlpha();
+        try {
+            if (!LiquidGramConfig.get().isFullGlass()) return originalAlpha;
+            return LiquidGramConfig.get().getGlassTintAlpha();
+        } catch (Throwable t) { return originalAlpha; }
     }
 
     public static int glassSourceColor(int color) {
@@ -156,6 +156,9 @@ public final class LiquidGlassBridge {
     }
 
     public static int viewBackgroundColorByValue(int color) {
+        try { return viewBackgroundColorByValueSafe(color); } catch (Throwable t) { return color; }
+    }
+    private static int viewBackgroundColorByValueSafe(int color) {
         if (!LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
             return color;
         }
@@ -314,7 +317,8 @@ public final class LiquidGlassBridge {
             if (!cfg.isLiveWallpaperEverywhere()) return false;
             LiquidWallpaperView view = LiquidWallpaperEngine.get().getActiveWallpaperView();
             String type = cfg.getWallpaperType();
-            canvas.save();
+            final int saveCount = canvas.save();
+            try {
             canvas.clipRect(left, top, right, bottom);
             boolean drawn = false;
             if ("video".equals(type) || "gif".equals(type)) {
@@ -341,7 +345,9 @@ public final class LiquidGlassBridge {
                 LiquidWallpaperEngine.get().drawPreset(canvas, 0, 0, lw, lh, cfg.getWallpaperPreset());
             }
             LiquidWallpaperEngine.get().drawScrim(canvas, left, top, right - left, bottom - top);
-            canvas.restore();
+            } finally {
+                canvas.restoreToCount(saveCount);
+            }
             return true;
         } catch (Throwable ignored) {
             return false;

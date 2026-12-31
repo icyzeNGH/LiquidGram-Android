@@ -404,6 +404,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        org.telegram.messenger.liquidgram.LgCrashGuard.mark("LaunchActivity.onCreate start");
         isActive = true;
         activeInstanceCount++;
         if (BuildVars.DEBUG_VERSION) {
@@ -856,6 +857,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         //    refreshRateController = new RefreshRateController(this);
         //}
         checkFrameMetrics();
+    
+        org.telegram.messenger.liquidgram.LgCrashGuard.mark("LaunchActivity.onCreate end");
     }
 
     public void checkFrameMetrics() {

@@ -25,6 +25,10 @@ public class LiquidGramConfig {
 
     private volatile SharedPreferences prefs;
     private boolean migrated101;
+    private volatile boolean runtimeSafeMode;
+
+    public void setRuntimeSafeMode(boolean v) { runtimeSafeMode = v; }
+    public boolean isRuntimeSafeMode() { return runtimeSafeMode; }
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     private LiquidGramConfig() {
@@ -126,6 +130,7 @@ public class LiquidGramConfig {
     }
 
     public boolean isFullGlass() {
+        if (runtimeSafeMode) return false;
         return getBoolean("full_glass", true);
     }
 
@@ -135,6 +140,7 @@ public class LiquidGramConfig {
     }
 
     public boolean isLiveWallpaperEverywhere() {
+        if (runtimeSafeMode) return false;
         return getBoolean("live_wallpaper_everywhere", true);
     }
 
@@ -144,6 +150,7 @@ public class LiquidGramConfig {
     }
 
     public boolean isLiveWallpaperInChats() {
+        if (runtimeSafeMode) return false;
         return getBoolean("live_wallpaper_in_chats", true);
     }
 

@@ -4,6 +4,12 @@
     android:installLocation="auto">
 
     <application android:name="org.telegram.messenger.ApplicationLoaderImpl" tools:replace="name">
+        <activity
+            android:name="org.telegram.messenger.liquidgram.LgCrashActivity"
+            android:exported="false"
+            android:process=":lgcrash"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
         <service
             android:name="org.telegram.messenger.GoogleVoiceClientService"
             android:exported="true"
