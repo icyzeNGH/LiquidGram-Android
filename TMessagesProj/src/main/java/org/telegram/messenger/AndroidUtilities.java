@@ -2952,7 +2952,7 @@ public class AndroidUtilities {
         params.preferredRefreshRate = rate;
         if (Build.VERSION.SDK_INT >= 23) {
             try {
-                final android.view.Display disp = window.getDisplay();
+                final android.view.Display disp = wm.getDefaultDisplay();
                 if (disp != null) {
                     final android.view.Display.Mode cur = disp.getMode();
                     android.view.Display.Mode best = null;
