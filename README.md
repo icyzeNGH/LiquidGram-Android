@@ -4,7 +4,7 @@
   <p>Неофициальная сборка <strong>LiquidGram</strong> для Android — полный LiquidGlass, живые видео-обои везде и режим призрака на базе <a href="https://github.com/exteraSquad/exteraGram">exteraGram</a> (Telegram 13.2.2).</p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-1.0.1-9B72F2?style=flat-square" alt="version">
+    <img src="https://img.shields.io/badge/version-1.0.2-9B72F2?style=flat-square" alt="version">
     <img src="https://img.shields.io/badge/platform-Android%207.0%2B%20(arm64)-3DDC84?style=flat-square" alt="platform">
     <img src="https://img.shields.io/badge/plugins-exteraGram%20(.plugin)-6C63FF?style=flat-square" alt="plugins">
     <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="license">
@@ -27,11 +27,11 @@
 
 | Файл | Описание |
 |---|---|
-| [`LiquidGram-1.0.1-android-arm64.apk`](https://github.com/icyzeNGH/LiquidGram-Android/releases/download/v1.0.1/LiquidGram-1.0.1-android-arm64.apk) | Android 7.0+ (`minSdk 24`), архитектура `arm64-v8a`, flavor `full` (плагины Python включены). |
+| [`LiquidGram-1.0.2-android-arm64.apk`](https://github.com/icyzeNGH/LiquidGram-Android/releases/download/v1.0.2/LiquidGram-1.0.2-android-arm64.apk) | Android 7.0+ (`minSdk 24`), архитектура `arm64-v8a`, flavor `full` (плагины Python включены). |
 
 > **Как поставить:** откройте прямую ссылку на `.apk` **на телефоне** (например, переслав её себе в Избранное Telegram) или скачайте файл и откройте его в проводнике телефона. На запрос системы разрешите «Установку из неизвестных источников» для браузера/файлового менеджера. APK от ПК на компьютере не запускается — это установщик для Android.
 >
-> Сборка `1.0.1` подписана тем же ключом, что и предыдущая тестовая сборка `0.7.6`, поэтому встаёт поверх неё без удаления аккаунта и чатов.
+> Сборка `1.0.2` подписана тем же ключом, что и предыдущая тестовая сборка `0.7.6`, поэтому встаёт поверх неё без удаления аккаунта и чатов.
 
 ## Автообновление
 

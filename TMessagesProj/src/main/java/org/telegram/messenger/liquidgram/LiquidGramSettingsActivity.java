@@ -24,6 +24,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.graphics.ColorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildConfig;
@@ -65,6 +66,26 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     private static final int[] COLOR_THEME_PRESETS = {0, 4, 1, 3, 5, 2};
     private static final int[] FPS_VALUES = {30, 60, 90, 120};
 
+    private final String sectionKey;
+
+    public LiquidGramSettingsActivity() {
+        this(null);
+    }
+
+    public LiquidGramSettingsActivity(String sectionKey) {
+        this.sectionKey = sectionKey;
+    }
+
+    private static String sectionTitleFor(String key) {
+        if ("ghost".equals(key)) return "Режим призрака";
+        if ("glass".equals(key)) return "LiquidGlass";
+        if ("wall".equals(key)) return "Живые обои";
+        if ("theme".equals(key)) return "Тема и акцент";
+        if ("extera".equals(key)) return "Настройки exteraGram";
+        if ("update".equals(key)) return "Обновления";
+        return "LiquidGram";
+    }
+
     @Override
     protected boolean useSimpleActionBar() {
         return true;
@@ -74,7 +95,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     public View createView(Context context) {
         setHasOwnBackground(true);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        simpleActionBar.setTitle("LiquidGram");
+        simpleActionBar.setTitle(sectionTitleFor(sectionKey));
         simpleActionBar.setBackgroundColor(Color.TRANSPARENT);
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -155,6 +176,11 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     private void buildContent() {
         content.removeAllViews();
         headerKeys.clear();
+        if (sectionKey == null) {
+            buildHomeSectionButtons();
+            animateSectionsNext = false;
+            return;
+        }
 
         // 1. Ghost Mode
         LinearLayout ghost = section("ghost", "РЕЖИМ ПРИЗРАКА");
@@ -290,6 +316,11 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             acLabel.setPadding(dp(6), dp(10), dp(6), dp(4));
             theme.addView(acLabel);
             addAccentCards(theme);
+            TextView acLabel2 = makeText(getContext(), 13.5f, Theme.key_windowBackgroundWhiteBlackText, true);
+            acLabel2.setText("Карточки стилей и акцентов");
+            acLabel2.setPadding(dp(6), dp(12), dp(6), dp(4));
+            theme.addView(acLabel2);
+            addStyledAccentCards(theme);
         }
 
         // 5. ExteraGram settings — fully moved inside LiquidGram settings
@@ -358,12 +389,13 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     }
 
     private LinearLayout section(String key, String title) {
+        if (sectionKey != null && !sectionKey.equals(key)) return null;
         TextView header = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteBlueText, true);
         header.setText(title);
         header.setTextColor(LiquidGramConfig.get().getAccentColor());
         header.setPadding(dp(20), dp(10), dp(14), dp(6));
         header.setLetterSpacing(0.05f);
-        content.addView(header);
+        if (sectionKey == null) content.addView(header);
 
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);
@@ -377,7 +409,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         box.setPadding(0, dp(4), 0, dp(4));
         box.setTag("tg_section_card");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(8));
+        lp.setMargins(0, sectionKey == null ? 0 : dp(8), 0, dp(8));
         content.addView(box, lp);
         if (animateSectionsNext) {
             int idx = Math.min(7, content.getChildCount() / 2);
@@ -390,6 +422,98 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         return box;
     }
 
+
+    private LinearLayout sectionBtnBox() {
+        LinearLayout box = new LinearLayout(getContext());
+        box.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        float a = Math.max(0.42f, Math.min(0.85f, LiquidGramConfig.get().getRowAlphaIdle() + 0.16f));
+        bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a));
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(Math.max(1, dp(0.7f)), 0x2CFFFFFF);
+        box.setBackground(bg);
+        box.setClipToOutline(true);
+        box.setTag("tg_section_card");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(3), 0, dp(8));
+        content.addView(box, lp);
+        if (animateSectionsNext) {
+            int idx = Math.min(8, content.getChildCount());
+            box.setAlpha(0f);
+            box.setTranslationY(dp(16));
+            box.animate().alpha(1f).translationY(0f).setDuration(320L)
+                    .setStartDelay(Math.min(160L, idx * 26L))
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
+        return box;
+    }
+
+    private void addHomeButton(LinearLayout groupBox, String title, String sub, String value, int iconKind, int iconColor, final String targetKey) {
+        LinearLayout row = card(groupBox, true);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        android.widget.ImageView iv = new android.widget.ImageView(getContext());
+        iv.setImageDrawable(new GlyphTileDrawable(iconColor, iconKind));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        ilp.rightMargin = dp(13);
+        row.addView(iv, ilp);
+
+        LinearLayout texts = new LinearLayout(getContext());
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView t = makeText(getContext(), 15.5f, Theme.key_windowBackgroundWhiteBlackText, true);
+        t.setText(title);
+        TextView s = makeText(getContext(), 12f, Theme.key_windowBackgroundWhiteGrayText2, false);
+        s.setText(sub);
+        s.setPadding(0, dp(2), 0, 0);
+        texts.addView(t);
+        texts.addView(s);
+        row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (value != null && !value.isEmpty()) {
+            TextView v = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteBlueText, true);
+            v.setText(value);
+            v.setTextColor(LiquidGramConfig.get().getAccentColor());
+            v.setPadding(dp(6), 0, 0, 0);
+            row.addView(v);
+        }
+
+        TextView arrow = makeText(getContext(), 22f, Theme.key_windowBackgroundWhiteGrayText2, false);
+        arrow.setText("›");
+        arrow.setTextColor(LiquidGramConfig.get().getAccentColor());
+        arrow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(22), dp(28));
+        alp.leftMargin = dp(4);
+        row.addView(arrow, alp);
+
+        row.setOnClickListener(v -> presentFragment(new LiquidGramSettingsActivity(targetKey)));
+    }
+
+    private void buildHomeSectionButtons() {
+        addHomeButton(sectionBtnBox(), "Режим призрака",
+                "Скрытие прочтений, набора текста и онлайна",
+                LiquidGhostMode.isEnabled() ? "Вкл" : "Выкл", 0, 0xFF8B5CF6, "ghost");
+        addHomeButton(sectionBtnBox(), "LiquidGlass и стекло",
+                "Линза, преломление, блюр и прозрачность панелей",
+                null, 5, 0xFF0EA5E9, "glass");
+        addHomeButton(sectionBtnBox(), "Живые обои",
+                "Встроенные, свои видео и GIF, плавность FPS",
+                null, 18, 0xFF3B82F6, "wall");
+        addHomeButton(sectionBtnBox(), "Тема и акцент",
+                "Темы клиента, стилевые карточки акцента и автоцвет",
+                null, 28, 0xFFD946EF, "theme");
+        addHomeButton(sectionBtnBox(), "Настройки exteraGram",
+                "Все разделы exteraGram, чаты, интерфейс и плагины",
+                null, 13, 0xFF10B981, "extera");
+        addHomeButton(sectionBtnBox(), "Обновления и о проекте",
+                "Проверка релизов, автоскачивание и GitHub",
+                "1.0.2", 16, 0xFF06B6D4, "update");
+
+        TextView footer = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteGrayText2, false);
+        footer.setText("LiquidGram " + BuildConfig.VERSION_NAME + " · FULL RELEASE");
+        footer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        flp.setMargins(0, dp(4), 0, dp(12));
+        content.addView(footer, flp);
+    }
 
     private static final String[] AC8_TITLES = {"Голубой", "Синий", "Бирюзовый", "Зелёный", "Розовый", "Фиолетовый", "Малиновый", "Янтарный"};
     private static final String[] AC8_SUBS = {"Светлый лазурный", "Глубокий сапфир", "Морская волна", "Изумрудный лес", "Бархатный неон", "Аметист", "Яркий рубин", "Тёплое золото"};
@@ -480,6 +604,118 @@ public class LiquidGramSettingsActivity extends BaseFragment {
                 LinearLayout.LayoutParams slp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 slp2.topMargin = dp(2);
                 card.addView(s, slp2);
+
+                card.setOnClickListener(v -> {
+                    LiquidThemeAdapter.setAutoThemeEnabled(false);
+                    LiquidGlassBridge.applyAccentColor(col);
+                    rebuildContent();
+                });
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                row.addView(card, lp);
+            }
+            grid.addView(row);
+        }
+        box.addView(grid);
+    }
+
+    private static final String[] ST_TITLES = {"Коралловый", "Индиго", "Аврора", "Кремовый", "Тёмно-фиолетовый", "Чёрно-белый"};
+    private static final String[] ST_SUBS = {"Тёплый закат", "Ночной космос", "Северное сияние", "Светлая бумага", "Ночной бархат", "Монохром"};
+    private static final int[] ST_ACCENTS = {0xFFFF9E7D, 0xFF9B95FF, 0xFF4CE8C2, 0xFFC46B2D, 0xFFB478FF, 0xFFE6E8F0};
+    private static final int[] ST_BGS = {0xFF2B1A12, 0xFF1A1D38, 0xFF0B2624, 0xFFEFE8DA, 0xFF201238, 0xFF161616};
+    private static final int[] ST_TEXTS = {0xFFF7ECE4, 0xFFEDEEFF, 0xFFE8FFFA, 0xFF3B2A1B, 0xFFF4EAFF, 0xFFFFFFFF};
+
+    private void addStyledAccentCards(LinearLayout box) {
+        LinearLayout grid = new LinearLayout(getContext());
+        grid.setOrientation(LinearLayout.VERTICAL);
+        int curAccent = LiquidGramConfig.get().getAccentColor();
+        for (int r = 0; r < 3; r++) {
+            LinearLayout row = new LinearLayout(getContext());
+            for (int c = 0; c < 2; c++) {
+                final int idx = r * 2 + c;
+                final int col = ST_ACCENTS[idx];
+                final int cardBg = ST_BGS[idx];
+                final int txtCol = ST_TEXTS[idx];
+                boolean sel = (curAccent & 0xFFFFFF) == (col & 0xFFFFFF);
+
+                LinearLayout card = new LinearLayout(getContext());
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER_HORIZONTAL);
+                card.setPadding(dp(12), dp(12), dp(12), dp(12));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(cardBg);
+                bg.setCornerRadius(dp(18));
+                if (sel) bg.setStroke(dp(2.2f), col);
+                else bg.setStroke(dp(1), (cardBg & 0xFFFFFF) > 0x777777 ? 0x26000000 : 0x22FFFFFF);
+                card.setBackground(bg);
+                card.setClickable(true);
+
+                FrameLayout strip = new FrameLayout(getContext());
+                GradientDrawable sbg = new GradientDrawable();
+                sbg.setColor(mixHex(cardBg, col, 0.13f));
+                sbg.setCornerRadius(dp(12));
+                strip.setBackground(sbg);
+
+                LinearLayout rowInner = new LinearLayout(getContext());
+                rowInner.setGravity(Gravity.CENTER_VERTICAL);
+
+                // Left mini toggle: OFF state (tinted track, accent knob at left)
+                FrameLayout offPill = new FrameLayout(getContext());
+                GradientDrawable opg = new GradientDrawable();
+                opg.setColor(mixHex(cardBg, col, 0.32f));
+                opg.setCornerRadius(dp(11));
+                offPill.setBackground(opg);
+                View offKnob = new View(getContext());
+                GradientDrawable okg = new GradientDrawable();
+                okg.setShape(GradientDrawable.OVAL);
+                okg.setColor(col);
+                offKnob.setBackground(okg);
+                FrameLayout.LayoutParams oklp = new FrameLayout.LayoutParams(dp(13), dp(13), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+                oklp.leftMargin = dp(2.5f);
+                offPill.addView(offKnob, oklp);
+                rowInner.addView(offPill, new LinearLayout.LayoutParams(dp(30), dp(18)));
+
+                // Right mini toggle: ON state (accent track, bright knob at right)
+                FrameLayout onPill = new FrameLayout(getContext());
+                GradientDrawable npg = new GradientDrawable();
+                npg.setColor(col);
+                npg.setCornerRadius(dp(11));
+                onPill.setBackground(npg);
+                View onKnob = new View(getContext());
+                GradientDrawable nkg = new GradientDrawable();
+                nkg.setShape(GradientDrawable.OVAL);
+                nkg.setColor(idx == 5 ? 0xFF1A1A1A : Color.WHITE);
+                onKnob.setBackground(nkg);
+                FrameLayout.LayoutParams nklp = new FrameLayout.LayoutParams(dp(13), dp(13), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+                nklp.rightMargin = dp(2.5f);
+                onPill.addView(onKnob, nklp);
+                LinearLayout.LayoutParams nplp = new LinearLayout.LayoutParams(dp(30), dp(18));
+                nplp.leftMargin = dp(14);
+                rowInner.addView(onPill, nplp);
+
+                strip.addView(rowInner, new FrameLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
+                LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+                card.addView(strip, stlp);
+
+                TextView t = new TextView(getContext());
+                t.setText(ST_TITLES[idx]);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setTextColor(txtCol);
+                t.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                tlp.topMargin = dp(10);
+                card.addView(t, tlp);
+
+                TextView s = new TextView(getContext());
+                s.setText(ST_SUBS[idx]);
+                s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                s.setTextColor(ColorUtils.setAlphaComponent(txtCol, 190));
+                s.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                slp.topMargin = dp(2);
+                card.addView(s, slp);
 
                 card.setOnClickListener(v -> {
                     LiquidThemeAdapter.setAutoThemeEnabled(false);

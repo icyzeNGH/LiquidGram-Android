@@ -14077,6 +14077,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
+        io.addGap();
+        io.addChecked(org.telegram.messenger.liquidgram.LiquidGhostMode.isEnabled(), "Режим призрака", () -> {
+            org.telegram.messenger.liquidgram.LiquidGhostMode.setEnabled(!org.telegram.messenger.liquidgram.LiquidGhostMode.isEnabled());
+        });
+        io.add(R.drawable.msg_customize, "Настройки LiquidGram", () ->
+                presentFragment(new org.telegram.messenger.liquidgram.LiquidGramSettingsActivity()));
         io.show();
         io.setTranslationY(-dp(64));
     }
