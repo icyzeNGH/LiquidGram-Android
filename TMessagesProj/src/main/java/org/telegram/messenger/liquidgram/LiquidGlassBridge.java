@@ -186,6 +186,8 @@ public final class LiquidGlassBridge {
     private static final android.graphics.Matrix bubbleCanvasMatrix = new android.graphics.Matrix();
     private static final RectF bubbleDstRect = new RectF();
     private static final android.graphics.Rect bubbleSrcRect = new android.graphics.Rect();
+    private static final float[] bubbleTmpPts = new float[2];
+    private static final RectF bubbleTmpClip = new RectF();
 
     /** Draws a LiquidGlass bubble with real blurred live-wallpaper slice inside, natural colors and rim light. */
     public static void drawGlassBubble(org.telegram.ui.ActionBar.MessageDrawable md, Canvas canvas, boolean out, boolean selected, float cellAlpha) {
@@ -208,11 +210,13 @@ public final class LiquidGlassBridge {
             if (frame != null && !frame.isRecycled() && wv != null && wv.getWidth() > 0 && wv.getHeight() > 0) {
                 try {
                     canvas.getMatrix(bubbleCanvasMatrix);
-                    float[] pts = new float[]{b.left, b.top};
+                    bubbleTmpPts[0] = b.left; bubbleTmpPts[1] = b.top;
+                    float[] pts = bubbleTmpPts;
                     bubbleCanvasMatrix.mapPoints(pts);
                     float tx = pts[0] - b.left, ty = pts[1] - b.top;
                     float rw = wv.getWidth(), rh = wv.getHeight();
-                    RectF clip = new RectF(b.left + tx, b.top + ty, b.right + tx, b.bottom + ty);
+                    bubbleTmpClip.set(b.left + tx, b.top + ty, b.right + tx, b.bottom + ty);
+                    RectF clip = bubbleTmpClip;
                     if (clip.intersect(0, 0, rw, rh) && clip.width() > 0.5f && clip.height() > 0.5f) {
                         bubbleDstRect.set(clip.left - tx, clip.top - ty, clip.right - tx, clip.bottom - ty);
                         int fw = frame.getWidth(), fh = frame.getHeight();
@@ -319,7 +323,8 @@ public final class LiquidGlassBridge {
                 android.graphics.Bitmap frame = LiquidWallpaperEngine.get().getCaptureBitmapSnapshot();
                 if (frame != null && !frame.isRecycled() && view != null && view.getWidth() > 0 && view.getHeight() > 0) {
                     float rw = view.getWidth(), rh = view.getHeight();
-                    RectF clip = new RectF(left, top, right, bottom);
+                    bubbleTmpClip.set(left, top, right, bottom);
+                    RectF clip = bubbleTmpClip;
                     if (clip.intersect(0, 0, rw, rh)) {
                         int sx1 = Math.max(0, Math.min(frame.getWidth() - 1, Math.round(clip.left / rw * frame.getWidth())));
                         int sy1 = Math.max(0, Math.min(frame.getHeight() - 1, Math.round(clip.top / rh * frame.getHeight())));

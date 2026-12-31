@@ -24,6 +24,7 @@ public class LiquidGramConfig {
     }
 
     private volatile SharedPreferences prefs;
+    private boolean migrated101;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     private LiquidGramConfig() {
@@ -189,11 +190,11 @@ public class LiquidGramConfig {
     }
 
     public int getWallpaperFps() {
-        return Math.max(10, Math.min(60, getInt("wallpaper_fps", 15)));
+        return Math.max(10, Math.min(120, getInt("wallpaper_fps", 60)));
     }
 
     public void setWallpaperFps(int value) {
-        putInt("wallpaper_fps", Math.max(10, Math.min(60, value)));
+        putInt("wallpaper_fps", Math.max(10, Math.min(120, value)));
         notifyListeners();
     }
 
@@ -222,6 +223,16 @@ public class LiquidGramConfig {
                 LiquidThemeAdapter.onWallpaperApplied(LiquidBuiltInWallpapers.getThumb(LiquidBuiltInWallpapers.ITEMS[0]));
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    public void applyFpsMigrationOnce() {
+        if (migrated101) return;
+        migrated101 = true;
+        SharedPreferences p = prefs();
+        if (p == null) return;
+        if (!p.getBoolean("lg_101_fps_migrated", false)) {
+            p.edit().putBoolean("lg_101_fps_migrated", true).putInt("wallpaper_fps", 60).apply();
         }
     }
 

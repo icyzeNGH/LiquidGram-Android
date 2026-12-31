@@ -388,7 +388,7 @@ public class LiquidWallpaperView extends FrameLayout {
     private void scheduleTick() {
         if (!tickerRunning && isAttachedToWindow()) {
             tickerRunning = true;
-            handler.postDelayed(ticker, Math.max(16L, 1000L / Math.max(10, LiquidGramConfig.get().getWallpaperFps())));
+            handler.postDelayed(ticker, Math.max(8L, 1000L / Math.max(10, LiquidGramConfig.get().getWallpaperFps())));
         }
     }
 

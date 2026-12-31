@@ -2950,6 +2950,25 @@ public class AndroidUtilities {
         if (wm == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
         params.preferredRefreshRate = rate;
+        if (Build.VERSION.SDK_INT >= 23) {
+            try {
+                final android.view.Display disp = window.getDisplay();
+                if (disp != null) {
+                    final android.view.Display.Mode cur = disp.getMode();
+                    android.view.Display.Mode best = null;
+                    for (android.view.Display.Mode m : disp.getSupportedModes()) {
+                        if (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                        if (m.getRefreshRate() + 0.5f < rate) continue;
+                        if (best == null || m.getRefreshRate() > best.getRefreshRate()) best = m;
+                    }
+                    if (best != null) {
+                        params.preferredDisplayModeId = best.getModeId();
+                        params.preferredRefreshRate = 0f;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         try {
             wm.updateViewLayout(window.getDecorView(), params);
         } catch (Exception e) {

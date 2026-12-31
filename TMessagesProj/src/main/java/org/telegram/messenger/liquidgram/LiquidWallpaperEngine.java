@@ -80,6 +80,7 @@ public class LiquidWallpaperEngine {
     private Bitmap captureBitmap; // ~420px wide, reused for video/gif capture frames
     private Canvas captureCanvas;
     private volatile long frameCounter;
+    private long lastHeavyCaptureMs;
 
     private LiquidWallpaperEngine() {
     }
@@ -233,6 +234,10 @@ public class LiquidWallpaperEngine {
                 return;
             }
             String type = LiquidGramConfig.get().getWallpaperType();
+            // Throttle expensive GPU readback + full glass re-capture to ~30Hz so UI scroll stays at native 120Hz.
+            long nowMs = android.os.SystemClock.uptimeMillis();
+            if (nowMs - lastHeavyCaptureMs < 33L) return;
+            lastHeavyCaptureMs = nowMs;
             if ("video".equals(type) || "gif".equals(type)) {
                 synchronized (this) {
                     ensureCaptureBitmap(view);
@@ -263,11 +268,11 @@ public class LiquidWallpaperEngine {
     }
 
     private void ensureCaptureBitmap(LiquidWallpaperView view) {
-        int w = 420;
-        int h = 760;
+        int w = 280;
+        int h = 500;
         if (view != null && view.getWidth() > 0 && view.getHeight() > 0) {
-            w = 420;
-            h = Math.max(200, Math.round(420f * view.getHeight() / view.getWidth()));
+            w = 280;
+            h = Math.max(200, Math.round(280f * view.getHeight() / view.getWidth()));
         }
         if (captureBitmap == null || captureBitmap.isRecycled()
                 || captureBitmap.getWidth() != w || captureBitmap.getHeight() != h) {

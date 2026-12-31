@@ -63,7 +63,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     private static final String[] COLOR_THEME_NAMES = {"Фиолет", "Океан", "Изумруд", "Закат", "Роза", "Неон"};
     private static final int[] COLOR_THEME_ACCENTS = {0xFF9B72F2, 0xFF3D8BEB, 0xFF2BB5A0, 0xFFF5A623, 0xFFE040FB, 0xFFEF5350};
     private static final int[] COLOR_THEME_PRESETS = {0, 4, 1, 3, 5, 2};
-    private static final int[] FPS_VALUES = {15, 24, 30, 45, 60};
+    private static final int[] FPS_VALUES = {30, 60, 90, 120};
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -106,6 +106,16 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     private static int statusBarHeight(Context c) {
         int id = c.getResources().getIdentifier("status_bar_height", "dimen", "android");
         return id > 0 ? c.getResources().getDimensionPixelSize(id) : dp(24);
+    }
+
+    private boolean animateSectionsNext = true;
+    private final Runnable delayedRebuild = this::rebuildContent;
+
+    private void scheduleRebuildAfterToggle() {
+        if (content != null) {
+            content.removeCallbacks(delayedRebuild);
+            content.postDelayed(delayedRebuild, 260L);
+        }
     }
 
     private void rebuildContent() {
@@ -219,7 +229,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             });
 
             TextView fpsLabel = makeText(getContext(), 13f, Theme.key_windowBackgroundWhiteBlackText, false);
-            fpsLabel.setText("Частота кадров: " + cfg.getWallpaperFps() + " FPS");
+            fpsLabel.setText("Плавность живого стекла: " + cfg.getWallpaperFps() + " FPS");
             fpsLabel.setPadding(dp(6), dp(10), dp(6), dp(4));
             wall.addView(fpsLabel);
 
@@ -307,8 +317,9 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             });
         }
 
+        animateSectionsNext = false;
         TextView done = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteGrayText2, false);
-        done.setText("LiquidGram 1.0.0 · FULL RELEASE");
+        done.setText("LiquidGram " + BuildConfig.VERSION_NAME + " · FULL RELEASE");
         done.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
         dlp.setMargins(0, dp(6), 0, dp(12));
@@ -368,6 +379,14 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(8));
         content.addView(box, lp);
+        if (animateSectionsNext) {
+            int idx = Math.min(7, content.getChildCount() / 2);
+            box.setAlpha(0f);
+            box.setTranslationY(dp(18));
+            box.animate().alpha(1f).translationY(0f).setDuration(340L)
+                    .setStartDelay(Math.min(180L, idx * 24L))
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
         return box;
     }
 
@@ -606,8 +625,9 @@ public class LiquidGramSettingsActivity extends BaseFragment {
 
         row.setOnClickListener(v -> {
             if (!enabled) return;
+            pill.setCheckedSmooth(!pill.checked);
             onToggle.run();
-            rebuildContent();
+            scheduleRebuildAfterToggle();
         });
     }
 
@@ -1088,14 +1108,37 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             setClickable(false);
         }
 
+        private float progress = -1f;
+        private android.animation.ValueAnimator anim;
+
+        void setCheckedSmooth(boolean target) {
+            if (anim != null) anim.cancel();
+            checked = target;
+            float start = progress < 0f ? (target ? 0f : 1f) : progress;
+            float end = target ? 1f : 0f;
+            anim = android.animation.ValueAnimator.ofFloat(start, end);
+            anim.setDuration(230L);
+            anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            anim.addUpdateListener(a -> {
+                progress = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            anim.start();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             int w = getWidth(), h = getHeight();
-            // Telegram style: grey track when OFF, accent track when ON (never colored just because enabled).
-            paint.setColor(checked ? LiquidGramConfig.get().getAccentColor() : 0xFF747B88);
+            if (progress < 0f) progress = checked ? 1f : 0f;
+            int accent = LiquidGramConfig.get().getAccentColor();
+            // Smooth color blend grey -> accent by progress
+            int tr = Math.round(Color.red(0xFF747B88) + (Color.red(accent) - Color.red(0xFF747B88)) * progress);
+            int tg = Math.round(Color.green(0xFF747B88) + (Color.green(accent) - Color.green(0xFF747B88)) * progress);
+            int tb = Math.round(Color.blue(0xFF747B88) + (Color.blue(accent) - Color.blue(0xFF747B88)) * progress);
+            paint.setColor(Color.rgb(tr, tg, tb));
             canvas.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, paint);
             float r = h / 2f - dp(2.5f);
-            float cx = checked ? w - h / 2f : h / 2f;
+            float cx = h / 2f + progress * (w - h);
             paint.setColor(Color.WHITE);
             canvas.drawCircle(cx, h / 2f, r, paint);
         }
