@@ -199,11 +199,30 @@ public class LiquidGramConfig {
 
     /** "preset", "video" or "gif". */
     public String getWallpaperType() {
-        return getString("wallpaper_type", "preset");
+        return getString("wallpaper_type", "video");
     }
 
     public String getWallpaperUri() {
-        return getString("wallpaper_uri", "");
+        return getString("wallpaper_uri", LiquidBuiltInWallpapers.defaultVideoUri());
+    }
+
+    /** LiquidGram 1.0.0: makes the signature aurora wallpaper the default once on upgrade. */
+    public void applySignatureWallpaperOnce() {
+        SharedPreferences p = prefs();
+        if (p == null) return;
+        try {
+            if (!p.getBoolean("lg_100_aurora_default_done", false)) {
+                p.edit().putBoolean("lg_100_aurora_default_done", true)
+                        .putString("wallpaper_type", "video")
+                        .putString("wallpaper_uri", LiquidBuiltInWallpapers.defaultVideoUri())
+                        .putBoolean("live_wallpaper_everywhere", true)
+                        .putBoolean("live_wallpaper_in_chats", true).apply();
+                notifyListeners();
+                LiquidWallpaperEngine.get().refreshAllWallpaperViews();
+                LiquidThemeAdapter.onWallpaperApplied(LiquidBuiltInWallpapers.getThumb(LiquidBuiltInWallpapers.ITEMS[0]));
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public void setWallpaperVideo(String uri) {

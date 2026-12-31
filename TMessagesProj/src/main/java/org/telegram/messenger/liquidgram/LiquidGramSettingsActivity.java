@@ -146,21 +146,6 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         content.removeAllViews();
         headerKeys.clear();
 
-        // Quick section navigation (2 x 3 grid of native buttons)
-        LinearLayout navCard = card(content, false);
-        for (int r = 0; r < 2; r++) {
-            LinearLayout line = new LinearLayout(getContext());
-            for (int c = 0; c < 3; c++) {
-                final int idx = r * 3 + c;
-                TextView chip = pillButton(sectionNames[idx], 12f, false);
-                chip.setOnClickListener(v -> jumpToSection(idx));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
-                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-                line.addView(chip, lp);
-            }
-            navCard.addView(line);
-        }
-
         // 1. Ghost Mode
         LinearLayout ghost = section("ghost", "РЕЖИМ ПРИЗРАКА");
         if (ghost != null) {
@@ -322,16 +307,11 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             });
         }
 
-        TextView done = makeText(getContext(), 15.5f, Theme.key_windowBackgroundWhiteBlackText, true);
-        done.setText("Готово");
-        done.setTextColor(Color.WHITE);
+        TextView done = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteGrayText2, false);
+        done.setText("LiquidGram 1.0.0 · FULL RELEASE");
         done.setGravity(Gravity.CENTER);
-        GradientDrawable dbg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF9B72F2, 0xFF6C4CE0});
-        dbg.setCornerRadius(dp(22));
-        done.setBackground(dbg);
-        done.setOnClickListener(v -> finishFragment());
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-        dlp.setMargins(dp(2), dp(14), dp(2), dp(4));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
+        dlp.setMargins(0, dp(6), 0, dp(12));
         content.addView(done, dlp);
     }
 
@@ -367,27 +347,27 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     }
 
     private LinearLayout section(String key, String title) {
-        boolean open = !collapsed.contains(key);
         TextView header = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteBlueText, true);
-        header.setText((open ? "▾  " : "▸  ") + title);
+        header.setText(title);
         header.setTextColor(LiquidGramConfig.get().getAccentColor());
-        header.setPadding(dp(8), dp(14), dp(10), dp(6));
+        header.setPadding(dp(20), dp(10), dp(14), dp(6));
         header.setLetterSpacing(0.05f);
-        header.setClickable(true);
+        content.addView(header);
+
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout holder = new LinearLayout(getContext());
-        holder.setOrientation(LinearLayout.VERTICAL);
-        holder.setTag(key);
-        holder.addView(header);
-        holder.addView(box);
-        box.setVisibility(open ? View.VISIBLE : View.GONE);
-        header.setOnClickListener(v -> {
-            if (collapsed.contains(key)) collapsed.remove(key);
-            else collapsed.add(key);
-            rebuildContent();
-        });
-        content.addView(holder);
+        float a = Math.max(0.42f, Math.min(0.82f, LiquidGramConfig.get().getRowAlphaIdle() + 0.16f));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a));
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(Math.max(1, dp(0.7f)), 0x2CFFFFFF);
+        box.setBackground(bg);
+        box.setClipToOutline(true);
+        box.setPadding(0, dp(4), 0, dp(4));
+        box.setTag("tg_section_card");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(8));
+        content.addView(box, lp);
         return box;
     }
 
@@ -571,18 +551,30 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     }
 
     private LinearLayout card(LinearLayout parent, boolean horizontal) {
+        if ("tg_section_card".equals(parent.getTag())) {
+            boolean hasContent = false;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                if (!"divider".equals(parent.getChildAt(i).getTag())) { hasContent = true; break; }
+            }
+            if (hasContent) {
+                View div = new View(getContext());
+                div.setTag("divider");
+                div.setBackgroundColor(Theme.multAlpha(Theme.getColor(Theme.key_divider), 0.9f));
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.5f)));
+                dlp.leftMargin = dp(64);
+                parent.addView(div, dlp);
+            }
+        }
         LinearLayout c = new LinearLayout(getContext());
         c.setOrientation(horizontal ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         c.setGravity(horizontal ? Gravity.CENTER_VERTICAL : Gravity.TOP);
-        c.setPadding(dp(14), dp(10), dp(14), dp(10));
-        float a = Math.max(0.35f, LiquidGramConfig.get().getRowAlphaIdle());
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), Math.min(0.9f, a + 0.08f)), Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a)});
-        bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(0.8f), 0x30FFFFFF);
-        c.setBackground(bg);
+        c.setPadding(horizontal ? dp(14) : dp(16), horizontal ? dp(9) : dp(8), horizontal ? dp(14) : dp(16), horizontal ? dp(9) : dp(8));
+        c.setMinimumHeight(dp(50));
+        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(Theme.multAlpha(LiquidGramConfig.get().getAccentColor(), 0.16f)),
+                null, new android.graphics.drawable.ColorDrawable(Color.WHITE));
+        c.setBackground(ripple);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, dp(2.5f), 0, dp(2.5f));
         parent.addView(c, lp);
         return c;
     }
@@ -607,7 +599,8 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         TogglePill pill = new TogglePill(getContext());
         pill.checked = checked;
         pill.enabledBg = enabled;
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(40), dp(24));
+        pill.setAlpha(enabled ? 1f : 0.45f);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(48), dp(28));
         plp.leftMargin = dp(12);
         row.addView(pill, plp);
 
@@ -781,27 +774,36 @@ public class LiquidGramSettingsActivity extends BaseFragment {
 
     private void addRowIcon(LinearLayout row, String title) {
         String t = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
-        int kind = 0;
+        int kind = 13;
         int color = LiquidGramConfig.get().getAccentColor();
-        if (t.contains("призрак")) { kind = 0; color = 0xFF8B5CF6; }
-        else if (t.contains("прочит")) { kind = 1; color = 0xFF7C3AED; }
-        else if (t.contains("печатает")) { kind = 2; color = 0xFF6366F1; }
-        else if (t.contains("онлайн")) { kind = 3; color = 0xFF06B6D4; }
+        if (t.contains("режим призрак")) { kind = 0; color = 0xFF8B5CF6; }
+        else if (t.contains("прочит")) { kind = 1; color = 0xFF7C5CFC; }
+        else if (t.contains("печатает")) { kind = 2; color = 0xFF5E8BFF; }
+        else if (t.contains("скрывать онлайн") || t.contains("статус онлайн")) { kind = 19; color = 0xFF19B8D8; }
         else if (t.contains("истори")) { kind = 4; color = 0xFFEC4899; }
-        else if (t.contains("стекл") || t.contains("glass") || t.contains("liquidglass")) { kind = 5; color = 0xFF0EA5E9; }
-        else if (t.contains("карточек") || t.contains("прозрачность")) { kind = 6; color = 0xFF14B8A6; }
-        else if (t.contains("видео")) { kind = 7; color = 0xFF3B82F6; }
+        else if (t.contains("liquidglass · тёмная") || t.contains("liquidglass · темная")) { kind = 11; color = 0xFF6366F1; }
+        else if (t.contains("liquidglass · светлая")) { kind = 10; color = 0xFFF59E0B; }
+        else if (t.contains("обычная тёмная") || t.contains("обычная темная")) { kind = 24; color = 0xFF64748B; }
+        else if (t.contains("ночь")) { kind = 25; color = 0xFF4F46E5; }
+        else if (t.contains("полный liquidglass") || t.contains("полный стекл")) { kind = 5; color = 0xFF0EA5E9; }
+        else if (t.contains("прозрачность стекла")) { kind = 6; color = 0xFF14B8A6; }
+        else if (t.contains("плотность карточек")) { kind = 20; color = 0xFF2DD4BF; }
+        else if (t.contains("живые обои на всех")) { kind = 18; color = 0xFF3B82F6; }
+        else if (t.contains("живые обои в чатах")) { kind = 21; color = 0xFF6366F1; }
+        else if (t.contains("своё видео") || t.contains("свое видео")) { kind = 7; color = 0xFFA855F7; }
         else if (t.contains("gif") || t.contains("webp")) { kind = 8; color = 0xFFF59E0B; }
-        else if (t.contains("вуаль") || t.contains("затемнен")) { kind = 6; color = 0xFF64748B; }
-        else if (t.contains("светлая") || t.contains("светлая основа")) { kind = 10; color = 0xFFF59E0B; }
-        else if (t.contains("ночь") || t.contains("тёмная") || t.contains("темная") || t.contains("amol")) { kind = 11; color = 0xFF6366F1; }
-        else if (t.contains("градиент")) { kind = 12; color = 0xFFEC4899; }
+        else if (t.contains("автоцвет темы")) { kind = 12; color = 0xFFD946EF; }
+        else if (t.contains("градиент")) { kind = 26; color = 0xFFEC4899; }
         else if (t.contains("плагин")) { kind = 14; color = 0xFF10B981; }
-        else if (t.contains("extera") || t.contains("общие") || t.contains("внешний") || t.contains("чаты") || t.contains("другие") || t.contains("настройки extera")) { kind = 13; color = 0xFF10B981; }
-        else if (t.contains("проверить") || t.contains("проверка")) { kind = 15; color = 0xFF3B82F6; }
-        else if (t.contains("автопроверка")) { kind = 16; color = 0xFF0EA5E9; }
+        else if (t.contains("все настройки extera")) { kind = 13; color = 0xFF10B981; }
+        else if (t.equals("общие")) { kind = 27; color = 0xFF64748B; }
+        else if (t.contains("внешний вид")) { kind = 28; color = 0xFF8B5CF6; }
+        else if (t.contains("чаты extera")) { kind = 21; color = 0xFF3B82F6; }
+        else if (t.contains("другие функции")) { kind = 29; color = 0xFFF97316; }
+        else if (t.contains("автопроверка")) { kind = 30; color = 0xFF06B6D4; }
+        else if (t.contains("проверить") || t.contains("проверка")) { kind = 16; color = 0xFF3B82F6; }
         else if (t.contains("автоскачивание")) { kind = 15; color = 0xFF22C55E; }
-        else if (t.contains("github") || t.contains("репозитор")) { kind = 17; color = 0xFF8B5CF6; }
+        else if (t.contains("github") || t.contains("репозитор")) { kind = 17; color = 0xFF7C3AED; }
         android.widget.ImageView iv = new android.widget.ImageView(getContext());
         iv.setImageDrawable(new GlyphTileDrawable(color, kind));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(38), dp(38));
@@ -976,6 +978,91 @@ public class LiquidGramSettingsActivity extends BaseFragment {
                     canvas.drawCircle(cx + s * 0.35f, cy, s * 0.45f, p);
                     break;
                 }
+                case 18: { // live wallpaper landscape + sun
+                    canvas.drawRoundRect(cx - s, cy - s * 0.85f, cx + s, cy + s * 0.85f, s * 0.22f, s * 0.22f, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawCircle(cx + s * 0.38f, cy - s * 0.32f, s * 0.2f, p);
+                    canvas.drawLine(cx - s * 0.85f, cy + s * 0.5f, cx - s * 0.2f, cy - s * 0.2f, p);
+                    canvas.drawLine(cx - s * 0.2f, cy - s * 0.2f, cx + s * 0.85f, cy + s * 0.55f, p);
+                    break;
+                }
+                case 19: { // eye off
+                    canvas.drawArc(cx - s, cy - s * 0.65f, cx + s, cy + s * 0.65f, 15, 150, false, p);
+                    canvas.drawArc(cx - s, cy - s * 0.65f, cx + s, cy + s * 0.65f, 195, 150, false, p);
+                    canvas.drawLine(cx - s * 0.95f, cy - s * 0.95f, cx + s * 0.95f, cy + s * 0.95f, p);
+                    break;
+                }
+                case 20: { // stacked cards layers
+                    android.graphics.Path l1 = new android.graphics.Path();
+                    l1.moveTo(cx, cy - s); l1.lineTo(cx + s, cy - s * 0.4f); l1.lineTo(cx, cy + s * 0.2f); l1.lineTo(cx - s, cy - s * 0.4f); l1.close();
+                    canvas.drawPath(l1, p);
+                    canvas.drawLine(cx - s, cy + s * 0.1f, cx, cy + s * 0.7f, p);
+                    canvas.drawLine(cx, cy + s * 0.7f, cx + s, cy + s * 0.1f, p);
+                    break;
+                }
+                case 21: { // chat bubble
+                    canvas.drawRoundRect(cx - s, cy - s * 0.85f, cx + s, cy + s * 0.6f, s * 0.4f, s * 0.4f, p);
+                    canvas.drawLine(cx - s * 0.4f, cy + s * 0.6f, cx - s * 0.5f, cy + s * 0.95f, p);
+                    canvas.drawLine(cx - s * 0.5f, cy + s * 0.95f, cx + s * 0.15f, cy + s * 0.6f, p);
+                    break;
+                }
+                case 24: { // half dark circle
+                    canvas.drawCircle(cx, cy, s * 0.88f, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawArc(cx - s * 0.6f, cy - s * 0.6f, cx + s * 0.6f, cy + s * 0.6f, 90, 180, true, p);
+                    break;
+                }
+                case 25: { // star night
+                    android.graphics.Path st = new android.graphics.Path();
+                    for (int i = 0; i < 10; i++) {
+                        double a = -Math.PI / 2 + i * Math.PI / 5;
+                        float rr = (i % 2 == 0) ? s : s * 0.45f;
+                        float px = cx + (float) Math.cos(a) * rr, py = cy + (float) Math.sin(a) * rr;
+                        if (i == 0) st.moveTo(px, py); else st.lineTo(px, py);
+                    }
+                    st.close();
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawPath(st, p);
+                    break;
+                }
+                case 26: { // gradient card swatch
+                    canvas.drawRoundRect(cx - s * 0.9f, cy - s * 0.85f, cx + s * 0.9f, cy + s * 0.85f, s * 0.3f, s * 0.3f, p);
+                    canvas.drawLine(cx - s * 0.5f, cy - s * 0.4f, cx + s * 0.5f, cy + s * 0.4f, p);
+                    canvas.drawLine(cx - s * 0.2f, cy - s * 0.5f, cx + s * 0.5f, cy + s * 0.1f, p);
+                    break;
+                }
+                case 27: { // sliders horizontal
+                    canvas.drawLine(cx - s, cy - s * 0.45f, cx + s, cy - s * 0.45f, p);
+                    canvas.drawLine(cx - s, cy + s * 0.45f, cx + s, cy + s * 0.45f, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawCircle(cx - s * 0.3f, cy - s * 0.45f, s * 0.22f, p);
+                    canvas.drawCircle(cx + s * 0.35f, cy + s * 0.45f, s * 0.22f, p);
+                    break;
+                }
+                case 28: { // palette
+                    canvas.drawCircle(cx, cy, s * 0.92f, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawCircle(cx - s * 0.3f, cy - s * 0.3f, s * 0.14f, p);
+                    canvas.drawCircle(cx + s * 0.3f, cy - s * 0.3f, s * 0.14f, p);
+                    canvas.drawCircle(cx - s * 0.35f, cy + s * 0.28f, s * 0.14f, p);
+                    break;
+                }
+                case 29: { // lightning bolt
+                    android.graphics.Path bolt = new android.graphics.Path();
+                    bolt.moveTo(cx + s * 0.2f, cy - s); bolt.lineTo(cx - s * 0.6f, cy + s * 0.15f); bolt.lineTo(cx, cy + s * 0.15f);
+                    bolt.lineTo(cx - s * 0.2f, cy + s); bolt.lineTo(cx + s * 0.6f, cy - s * 0.15f); bolt.lineTo(cx, cy - s * 0.15f); bolt.close();
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    canvas.drawPath(bolt, p);
+                    break;
+                }
+                case 30: { // bell
+                    canvas.drawArc(cx - s * 0.75f, cy - s * 0.85f, cx + s * 0.75f, cy + s * 0.65f, 180, 180, false, p);
+                    canvas.drawLine(cx - s * 0.75f, cy, cx - s * 0.95f, cy + s * 0.5f, p);
+                    canvas.drawLine(cx + s * 0.75f, cy, cx + s * 0.95f, cy + s * 0.5f, p);
+                    canvas.drawLine(cx - s * 0.95f, cy + s * 0.5f, cx + s * 0.95f, cy + s * 0.5f, p);
+                    canvas.drawLine(cx - s * 0.2f, cy + s * 0.8f, cx + s * 0.2f, cy + s * 0.8f, p);
+                    break;
+                }
                 case 13: // extera grid
                 default: {
                     canvas.drawRoundRect(cx - s, cy - s, cx + s, cy + s, s * 0.25f, s * 0.25f, p);
@@ -1004,9 +1091,10 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         @Override
         protected void onDraw(Canvas canvas) {
             int w = getWidth(), h = getHeight();
-            paint.setColor(enabledBg ? LiquidGramConfig.get().getAccentColor() : 0x55666666);
+            // Telegram style: grey track when OFF, accent track when ON (never colored just because enabled).
+            paint.setColor(checked ? LiquidGramConfig.get().getAccentColor() : 0xFF747B88);
             canvas.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, paint);
-            float r = h / 2f - dp(3);
+            float r = h / 2f - dp(2.5f);
             float cx = checked ? w - h / 2f : h / 2f;
             paint.setColor(Color.WHITE);
             canvas.drawCircle(cx, h / 2f, r, paint);

@@ -119,6 +119,8 @@ public class LiquidWallpaperView extends FrameLayout {
                 }
                 if (mediaPlayer == null || !resolved.equals(currentVideoSource)) {
                     startVideoPlayer();
+                } else {
+                    resumeVideoIfNeeded();
                 }
             }
         } else if ("gif".equals(type)) {
@@ -126,6 +128,8 @@ public class LiquidWallpaperView extends FrameLayout {
             textureView.setVisibility(GONE);
             if (gifDrawable == null || !cfg.getWallpaperUri().equals(textureView.getTag())) {
                 loadGif(cfg.getWallpaperUri());
+            } else if (animatedGif != null && !animatedGif.isRunning()) {
+                try { animatedGif.start(); } catch (Throwable ignored) { }
             }
         } else {
             stopVideoPlayer();
@@ -135,6 +139,7 @@ public class LiquidWallpaperView extends FrameLayout {
         }
         invalidate();
         scheduleTick();
+        startWatchdog();
     }
 
     private void startVideoPlayer() {
@@ -177,8 +182,20 @@ public class LiquidWallpaperView extends FrameLayout {
                 } catch (Throwable ignored) {
                 }
             });
+            mp.setOnCompletionListener(p -> {
+                // Extra safety net next to setLooping(true): never stay on the last frame.
+                try {
+                    if (p != null && !p.isPlaying()) {
+                        p.seekTo(0);
+                        p.start();
+                    }
+                } catch (Throwable ignored) {
+                    scheduleVideoRestart();
+                }
+            });
             mp.setOnErrorListener((p, what, extra) -> {
                 FileLog.e("LiquidGram: wallpaper video error what=" + what + " extra=" + extra);
+                scheduleVideoRestart();
                 return true;
             });
             mediaPlayer = mp;
@@ -187,6 +204,80 @@ public class LiquidWallpaperView extends FrameLayout {
             FileLog.e("LiquidGram: failed to start wallpaper video", e);
             stopVideoPlayer();
         }
+    }
+
+    private void resumeVideoIfNeeded() {
+        try {
+            if ("video".equals(LiquidGramConfig.get().getWallpaperType()) && LiquidGramConfig.get().isLiveWallpaperEverywhere()
+                    && mediaPlayer != null && playerPrepared && !mediaPlayer.isPlaying()) {
+                mediaPlayer.start();
+            }
+        } catch (Throwable ignored) {
+            scheduleVideoRestart();
+        }
+    }
+
+    private Runnable restartRunnable;
+
+    private void scheduleVideoRestart() {
+        handler.removeCallbacks(restartRunnableSafe());
+        handler.postDelayed(restartRunnableSafe(), 800L);
+    }
+
+    private Runnable restartRunnableSafe() {
+        if (restartRunnable == null) {
+            restartRunnable = () -> {
+                if (isAttachedToWindow() && getWindowVisibility() == VISIBLE
+                        && LiquidGramConfig.get().isLiveWallpaperEverywhere()
+                        && "video".equals(LiquidGramConfig.get().getWallpaperType())) {
+                    startVideoPlayer();
+                }
+            };
+        }
+        return restartRunnable;
+    }
+
+    private long lastSeenPosition = -1;
+    private int stalledTicks = 0;
+
+    private final Runnable watchdog = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                if (isAttachedToWindow() && getWindowVisibility() == VISIBLE
+                        && LiquidGramConfig.get().isLiveWallpaperEverywhere()
+                        && "video".equals(LiquidGramConfig.get().getWallpaperType())) {
+                    if (textureView.getVisibility() != VISIBLE) textureView.setVisibility(VISIBLE);
+                    if (mediaPlayer == null) {
+                        if (textureView.isAvailable()) startVideoPlayer();
+                    } else if (playerPrepared) {
+                        if (!mediaPlayer.isPlaying()) {
+                            mediaPlayer.start();
+                        } else {
+                            int pos = mediaPlayer.getCurrentPosition();
+                            if (pos == lastSeenPosition) {
+                                stalledTicks++;
+                                if (stalledTicks >= 4) { // ~6s stuck on same frame -> restart decoder
+                                    stalledTicks = 0;
+                                    startVideoPlayer();
+                                    return;
+                                }
+                            } else {
+                                stalledTicks = 0;
+                                lastSeenPosition = pos;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            handler.postDelayed(this, 1500L);
+        }
+    };
+
+    private void startWatchdog() {
+        handler.removeCallbacks(watchdog);
+        handler.postDelayed(watchdog, 1500L);
     }
 
     private void stopVideoPlayer() {
@@ -349,6 +440,7 @@ public class LiquidWallpaperView extends FrameLayout {
         LiquidGlassBridge.ensureDefaultAccent();
         LiquidWallpaperEngine.get().registerWallpaperView(this);
         LiquidGramConfig.get().addListener(configListener);
+        LiquidGramConfig.get().applySignatureWallpaperOnce();
         refreshFromConfig();
     }
 
@@ -357,6 +449,8 @@ public class LiquidWallpaperView extends FrameLayout {
         LiquidGramConfig.get().removeListener(configListener);
         LiquidWallpaperEngine.get().unregisterWallpaperView(this);
         stopTicker();
+        handler.removeCallbacks(watchdog);
+        handler.removeCallbacks(restartRunnableSafe());
         stopVideoPlayer();
         releaseVideoSurface();
         super.onDetachedFromWindow();
@@ -365,10 +459,20 @@ public class LiquidWallpaperView extends FrameLayout {
     private final Runnable configListener = this::refreshFromConfig;
 
     @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus && getWindowVisibility() == VISIBLE) {
+            resumeVideoIfNeeded();
+        }
+    }
+
+    @Override
     public void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
         if (visibility == VISIBLE && LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
             refreshFromConfig();
+            resumeVideoIfNeeded();
+            startWatchdog();
         } else {
             stopTicker();
             if (mediaPlayer != null && playerPrepared) {

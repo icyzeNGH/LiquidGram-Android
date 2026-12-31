@@ -55,12 +55,17 @@ public final class LiquidBuiltInWallpapers {
         }
     }
 
+    public static String defaultVideoUri() {
+        return rawUri(R.raw.lg_default_live);
+    }
+
     private static String rawUri(int resId) {
         String pkg = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext.getPackageName() : "com.liquidgram.messenger";
         return "android.resource://" + pkg + "/" + resId;
     }
 
     public static final Item[] ITEMS = {
+            new Item(0, "Северное сияние", "LiquidGram", "lg_aurora", defaultVideoUri(), defaultVideoUri(), R.drawable.lg_default_thumb),
             new Item(1, "Перламутровый шёлк", "Шёлк", "px_113148", rawUri(R.raw.px_live_1), rawUri(R.raw.px_live_1), R.drawable.px_thumb_1),
             new Item(2, "Тёплые переливы", "Шёлк", "px_75476", rawUri(R.raw.px_live_2), rawUri(R.raw.px_live_2), R.drawable.px_thumb_2),
             new Item(3, "Пурпурная волна", "Шёлк", "px_75348", rawUri(R.raw.px_live_3), rawUri(R.raw.px_live_3), R.drawable.px_thumb_3)
