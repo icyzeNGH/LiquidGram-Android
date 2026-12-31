@@ -587,8 +587,9 @@ public class MessageDrawable extends Drawable {
     }
 
     public void draw(Canvas canvas, Paint paintToUse) {
-        if (paintToUse == null && !renderingBackgroundCache && org.telegram.messenger.liquidgram.LiquidGlassBridge.isBubbleGlassEnabled()) {
-            org.telegram.messenger.liquidgram.LiquidGlassBridge.drawGlassBubble(this, canvas, isOut, isSelected, alpha / 255f);
+        if (!renderingBackgroundCache && org.telegram.messenger.liquidgram.LiquidGlassBridge.isBubbleGlassEnabled()
+                && !org.telegram.messenger.liquidgram.LiquidGlassBridge.isDrawingGlassBubble()) {
+            org.telegram.messenger.liquidgram.LiquidGlassBridge.drawGlassBubbleSafe(this, canvas, isOut, isSelected, alpha / 255f);
             return;
         }
         if (!isOut && isCompact() && !renderingBackgroundCache) {

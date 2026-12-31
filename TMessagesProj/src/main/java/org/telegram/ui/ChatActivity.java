@@ -2603,7 +2603,7 @@ public class ChatActivity extends BaseFragment implements
         super(args);
 
         navbarContentSourceWallpaper = new GlassSourceWrapped();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedConfig.chatBlurEnabled()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (SharedConfig.chatBlurEnabled() || org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass())) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
 
             recommendedAdditionalSizeY = Math.max(0, dp(48) - Math.min(AndroidUtilities.navigationBarHeight, AndroidUtilities.statusBarHeight));
@@ -6565,7 +6565,7 @@ public class ChatActivity extends BaseFragment implements
         chatListView.setInstantClick(true);
         chatListView.setDisableHighlightState(true);
         chatListView.setTag(1);
-        chatListView.setVerticalScrollBarEnabled(!SharedConfig.chatBlurEnabled());
+        chatListView.setVerticalScrollBarEnabled(!(SharedConfig.chatBlurEnabled() || org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass()));
         chatListView.setAdapter(chatAdapter = new ChatActivityAdapter(context));
         chatListView.setClipToPadding(false);
         if (ChatObject.isMonoForum(currentChat) || ChatObject.areTabsEnabled(currentChat)) {
@@ -17087,7 +17087,7 @@ public class ChatActivity extends BaseFragment implements
         int maxAdapterPosition = -1;
         int minAdapterPosition = -1;
 
-        boolean blurEnabled = SharedConfig.chatBlurEnabled();
+        boolean blurEnabled = (SharedConfig.chatBlurEnabled() || org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass());
 
         MessageObject messageStarter = isTopic ? topicStarterMessageObject : threadMessageObject;
 
@@ -18816,7 +18816,7 @@ public class ChatActivity extends BaseFragment implements
             shouldHaveLightStatusBarIcons = statusBarBrightness <= 0.721f;
             shouldHaveLightNavigationBarIcons = navigationBarBrightness <= 0.9f;
 
-            navbarContentSourceWallpaper.setSource(source);
+            navbarContentSourceWallpaper.setSource(org.telegram.messenger.liquidgram.LiquidGlassBridge.wrapWallpaperGlassSource(source));
             invalidateGlassSources();
             if (chatActivityFadeView != null) {
                 chatActivityFadeView.setOverlayColor(isCompactMode() ? getThemedColor(Theme.key_chat_compact_backgroundGradient) : 0);
@@ -19976,7 +19976,7 @@ public class ChatActivity extends BaseFragment implements
 
             blurredViewTopOffset = 0;
             blurredViewBottomOffset = 0;
-            if (SharedConfig.chatBlurEnabled() && !isInsideContainer) {
+            if ((SharedConfig.chatBlurEnabled() || org.telegram.messenger.liquidgram.LiquidGlassBridge.isFullGlass()) && !isInsideContainer) {
                 if (scrollableViewNoiseSuppressor != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     blurredViewTopOffset = recommendedAdditionalSizeY;
                     blurredViewBottomOffset = recommendedAdditionalSizeY;
@@ -20281,7 +20281,26 @@ public class ChatActivity extends BaseFragment implements
             return super.dispatchKeyEvent(event);
         }
 
+        private final Drawable lgLiveWallpaperDrawable = new Drawable() {
+            @Override
+            public void draw(android.graphics.Canvas canvas) {
+                try {
+                    android.app.Activity act = ChatActivity.this.getParentActivity(); android.view.View ref = ChatActivity.this.getFragmentView() != null ? ChatActivity.this.getFragmentView() : (act != null && act.getWindow() != null ? act.getWindow().getDecorView() : null);
+                    if (ref != null) {
+                        org.telegram.messenger.liquidgram.LiquidWallpaperEngine.get().drawWallpaperForCapture(canvas, ref);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSPARENT; }
+        };
+
         protected Drawable getNewDrawable() {
+            if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+                return lgLiveWallpaperDrawable;
+            }
             if (isCompactMode()) {
                 return getCompactBackground();
             }
@@ -20303,6 +20322,9 @@ public class ChatActivity extends BaseFragment implements
         }
 
         protected boolean getNewDrawableMotion() {
+            if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+                return false;
+            }
             if (themeDelegate.wallpaper == null) {
                 return super.getNewDrawableMotion();
             }

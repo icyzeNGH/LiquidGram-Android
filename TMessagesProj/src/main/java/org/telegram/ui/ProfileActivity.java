@@ -1476,7 +1476,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), y1, (int) (0xFF * (1f - headerBlurFactor)));
             }
             if (y1 != 0) {
-                paint.setColor(currentColor);
+                paint.setColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.backgroundForLiveWallpaper(Theme.key_windowBackgroundGray, currentColor));
                 updateBackgroundPaint();
                 final float progressToGradient = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * hasColorAnimated.set(hasColorById);
                 if (progressToGradient < 1) {
@@ -3157,7 +3157,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (transition <= 0f) {
                     return;
                 }
-                grayPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), Math.min(1f, transition)));
+                grayPaint.setColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.backgroundForLiveWallpaper(Theme.key_windowBackgroundGray, Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), Math.min(1f, transition))));
                 canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
             }
 
@@ -3435,9 +3435,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 drawScreenBackground(canvas);
-                whitePaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                whitePaint.setColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.backgroundForLiveWallpaper(Theme.key_windowBackgroundGray, getThemedColor(Theme.key_windowBackgroundGray)));
                 if (listView.getVisibility() == VISIBLE) {
-                    grayPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                    grayPaint.setColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.backgroundForLiveWallpaper(Theme.key_windowBackgroundGray, getThemedColor(Theme.key_windowBackgroundGray)));
                     if (transitionAnimationInProress) {
                         whitePaint.setAlpha((int) (255 * listView.getAlpha()));
                     }
@@ -5317,7 +5317,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         topView = new TopView(context);
         topView.setBackgroundColorId(peerColor, false);
-        topView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+        topView.setBackgroundColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.backgroundForLiveWallpaper(Theme.key_windowBackgroundGray, getThemedColor(Theme.key_windowBackgroundGray)));
         frameLayout.addView(topView);
 
         animatedStatusView = new AnimatedStatusView(context, 20, 60);
@@ -9130,7 +9130,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } else {
                             expandAnimator.setDuration(0);
                         }
-                        topView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+                        topView.setBackgroundColor(org.telegram.messenger.liquidgram.LiquidGlassBridge.backgroundForLiveWallpaper(Theme.key_windowBackgroundGray, getThemedColor(Theme.key_windowBackgroundGray)));
 
                         if (!doNotSetForeground) {
                             BackupImageView imageView = avatarsViewPager.getCurrentItemView();

@@ -48,6 +48,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     private final Paint cornerVerticesPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint backgroundPaint = new Paint();
     private final Paint sectionPaint = new Paint();
+    private boolean liquidGlassSections;
     private final Paint verticesPaint = new Paint();
     private final RectF backgroundRect = new RectF();
     private final Rect cornerSrc = new Rect();
@@ -155,6 +156,16 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     @Override
     public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
         if (recyclerView != parent) return;
+        if (org.telegram.messenger.liquidgram.LiquidGramConfig.get().isLiveWallpaperEverywhere()) {
+            backgroundPaint.setColor(android.graphics.Color.TRANSPARENT);
+            liquidGlassSections = true;
+            try {
+                drawSectionsBackgrounds(canvas);
+            } finally {
+                liquidGlassSections = false;
+            }
+            return;
+        }
         updateBackgroundColor();
         if (!drawBackground) {
             drawSectionsBackgrounds(canvas);
@@ -513,6 +524,15 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     }
 
     private void drawSectionRect(Canvas canvas, RectF rect, float alpha) {
+        if (liquidGlassSections) {
+            final int sc = parent.getSectionColorForDecoration();
+            float rowA = org.telegram.messenger.liquidgram.LiquidGramConfig.get().getRowAlphaIdle();
+            int alphaInt = Math.round(255f * Math.max(0.20f, Math.min(0.34f, rowA)));
+            sectionPaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(sc, alphaInt));
+            sectionPaint.setStyle(Paint.Style.FILL);
+            canvas.drawRoundRect(rect, radius, radius, sectionPaint);
+            return;
+        }
         if (collectingOpaqueIntervals) {
             // composited over the background colour, so opaque wherever it spans the whole sections column
             if (drawBackground && rect.left <= opaqueSectionLeft && rect.right >= opaqueSectionRight) {

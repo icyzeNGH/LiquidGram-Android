@@ -811,6 +811,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        items.add(SettingCell.Factory.of(100, 0xFF9B72F2, 0xFF6C4CE0, R.drawable.settings_features, "Настройки LiquidGram", "LiquidGlass, живые обои, акцент, темы"));
+        items.add(SettingCell.Factory.of(101, 0xFF5AC8FA, 0xFF2E8BEF, R.drawable.settings_privacy, "Режим призрака", "Скрыть прочтение и «печатает»", org.telegram.messenger.liquidgram.LiquidGhostMode.isEnabled() ? "ВКЛ" : "ВЫКЛ"));
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
@@ -820,7 +822,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
-        items.add(SettingCell.Factory.of(101, 0xFF9B72F2, 0xFF6C4CE0, R.drawable.settings_features, "LiquidGram", "Стекло, живые обои, призрак, акцент"));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -952,12 +953,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case 9:
                 presentSettingFragment(new LiteModeSettingsActivity());
                 break;
+            case 100:
+                presentSettingFragment(new org.telegram.messenger.liquidgram.LiquidGramSettingsActivity());
+                break;
+            case 101:
+                org.telegram.messenger.liquidgram.LiquidGhostMode.setEnabled(!org.telegram.messenger.liquidgram.LiquidGhostMode.isEnabled());
+                if (listView != null && listView.getAdapter() != null) listView.getAdapter().notifyDataSetChanged();
+                break;
             case 10:
                 presentSettingFragment(new LanguageSelectActivity());
                 break;
-            case 101:
-                presentSettingFragment(new org.telegram.messenger.liquidgram.LiquidGramSettingsActivity());
-                break;
+
 
             case 11:
                 presentSettingFragment(new PremiumPreviewFragment("settings"));

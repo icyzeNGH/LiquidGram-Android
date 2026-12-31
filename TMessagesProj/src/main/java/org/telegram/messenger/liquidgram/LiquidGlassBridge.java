@@ -236,17 +236,17 @@ public final class LiquidGlassBridge {
         }
 
         if (!drewBg) {
-            glassBubbleBasePaint.setColor(ColorUtils.setAlphaComponent(0xFF101B2F, Math.round(0.44f * a * 255f)));
+            glassBubbleBasePaint.setColor(ColorUtils.setAlphaComponent(0xFF141E32, Math.round(0.66f * a * 255f)));
             md.draw(canvas, glassBubbleBasePaint);
         } else {
             glassBubbleVeilPaint.setStyle(android.graphics.Paint.Style.FILL);
-            glassBubbleVeilPaint.setColor(ColorUtils.setAlphaComponent(0xFF0E1628, Math.round((Theme.isCurrentThemeDark() ? 0.32f : 0.22f) * a * 255f)));
+            glassBubbleVeilPaint.setColor(ColorUtils.setAlphaComponent(0xFF0D1524, Math.round(0.46f * a * 255f)));
             md.draw(canvas, glassBubbleVeilPaint);
         }
         if (out) {
             int accent = LiquidGramConfig.get().getAccentColor();
             glassBubbleTintPaint.setStyle(android.graphics.Paint.Style.FILL);
-            glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(accent, Math.round((selected ? 0.24f : 0.14f) * a * 255f)));
+            glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(accent, Math.round((selected ? 0.30f : 0.16f) * a * 255f)));
             md.draw(canvas, glassBubbleTintPaint);
         }
 
@@ -254,6 +254,27 @@ public final class LiquidGlassBridge {
         glassBubbleStrokePaint.setStrokeWidth(AndroidUtilities.dp(1f));
         glassBubbleStrokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round((selected ? 0.40f : 0.26f) * a * 255f)));
         md.draw(canvas, glassBubbleStrokePaint);
+    }
+
+    private static volatile boolean drawingGlassBubble;
+    public static boolean isDrawingGlassBubble() { return drawingGlassBubble; }
+
+    private static final android.graphics.Paint glassBubbleFallbackPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    public static void drawGlassBubbleSafe(org.telegram.ui.ActionBar.MessageDrawable md, Canvas canvas, boolean out, boolean selected, float cellAlpha) {
+        try {
+            drawingGlassBubble = true;
+            drawGlassBubble(md, canvas, out, selected, cellAlpha);
+        } catch (Throwable t) {
+            try {
+                glassBubbleFallbackPaint.setStyle(android.graphics.Paint.Style.FILL);
+                glassBubbleFallbackPaint.setShader(null);
+                glassBubbleFallbackPaint.setColor(ColorUtils.setAlphaComponent(out ? 0xFF2A1E4A : 0xFF121B2B, Math.round(0.62f * 255f * Math.max(0f, Math.min(1f, cellAlpha)))));
+                md.draw(canvas, glassBubbleFallbackPaint);
+            } catch (Throwable ignored) {
+            }
+        } finally {
+            drawingGlassBubble = false;
+        }
     }
 
     private static boolean adjustingTextColor = false;
