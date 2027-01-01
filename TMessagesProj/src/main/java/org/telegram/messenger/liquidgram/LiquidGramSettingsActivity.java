@@ -19,7 +19,7 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import org.telegram.ui.Components.SectionsScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -49,7 +49,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     private static final int REQ_GIF = 7422;
 
     private FrameLayout rootView;
-    private ScrollView scrollView;
+    private SectionsScrollView scrollView;
     private LinearLayout content;
 
     private final Set<String> collapsed = new HashSet<>();
@@ -92,11 +92,15 @@ public class LiquidGramSettingsActivity extends BaseFragment {
     }
 
     @Override
+    protected SectionsScrollView getScrollViewForSimpleGlass() {
+        return scrollView;
+    }
+
+    @Override
     public View createView(Context context) {
         setHasOwnBackground(true);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         simpleActionBar.setTitle(sectionTitleFor(sectionKey));
-        simpleActionBar.setBackgroundColor(Color.TRANSPARENT);
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -105,20 +109,18 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         });
 
         rootView = new FrameLayout(context);
-        rootView.setBackgroundColor(Color.TRANSPARENT);
         fragmentView = rootView;
 
-        scrollView = new ScrollView(context);
-        scrollView.setBackgroundColor(Color.TRANSPARENT);
-        scrollView.setClipToPadding(false);
-        content = new LinearLayout(context);
+        content = new SectionsScrollView.SectionsLinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(10), dp(4), dp(10), dp(24));
-        scrollView.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.setPadding(dp(12), dp(4), dp(12), dp(16));
+        scrollView = new SectionsScrollView(context, content, resourceProvider);
+        scrollView.setDrawBackground(false);
+        scrollView.setBackgroundColor(Color.TRANSPARENT);
+        scrollView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
+        scrollView.addView(content, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        int headerH = statusBarHeight(context) + dp(56);
-        rootView.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 0, headerH, 0, 0));
-        rootView.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+        rootView.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         buildContent();
         return rootView;
@@ -324,13 +326,22 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         }
 
         // 5. ExteraGram settings — fully moved inside LiquidGram settings
-        LinearLayout extera = section("extera", "ФУНКЦИИ И НАСТРОЙКИ КЛИЕНТА");
+        LinearLayout extera = section("extera", "ФУНКЦИИ КЛИЕНТА");
         if (extera != null) {
+            addSwitch(extera, "Режим призрака", "Скрыть галочки прочтения, «печатает…» и онлайн",
+                    LiquidGhostMode.isEnabled(), true, () -> LiquidGhostMode.setEnabled(!LiquidGhostMode.isEnabled()));
+            addAction(extera, "Тонкая настройка призрака", "Что именно скрывать: прочтение, набор, онлайн, истории", "›", () -> presentFragment(new LiquidGramSettingsActivity("ghost")));
+            addSwitch(extera, "Ночной режим", Theme.isCurrentThemeDark() ? "Сейчас включён — нажми для дневной" : "Сейчас выключен — нажми для тёмной",
+                    Theme.isCurrentThemeDark(), true, () -> toggleDayNightNow());
+
             addAction(extera, "Оформление и темы", "Ночная/дневная тема, цвета, стикеры и оформление чатов", "›", () -> presentFragment(new org.telegram.ui.ThemeActivity(org.telegram.ui.ThemeActivity.THEME_TYPE_BASIC)));
+            addAction(extera, "Автоудаление сообщений", "Штатный таймер автоматического удаления сообщений", "›", () -> presentFragment(new org.telegram.ui.AutoDeleteMessagesActivity()));
+            addAction(extera, "Настройки архивации", "Куда попадают новые и архивированные чаты", "›", () -> presentFragment(new org.telegram.ui.ArchiveSettingsActivity()));
+            addAction(extera, "Расширенные настройки Telegram", "Внутренние экспериментальные параметры клиента", "›", () -> presentFragment(new org.telegram.ui.DebugSettingsActivity()));
             addAction(extera, "Плавность и производительность", "Частота анимаций и переключатели LiquidGlass Telegram", "›", () -> presentFragment(new org.telegram.ui.LiteModeSettingsActivity()));
             addAction(extera, "Папки чатов", "Создание и настройка папок и фильтров чатов", "›", () -> presentFragment(new org.telegram.ui.FiltersSetupActivity()));
             addAction(extera, "Язык интерфейса", "Выбор языка и переводы", "›", () -> presentFragment(new org.telegram.ui.LanguageSelectActivity()));
-            addAction(extera, "Конфиденциальность", "Блокировка кода, видимость номера и статуса", "›", () -> presentFragment(new org.telegram.ui.PrivacySettingsActivity()));
+            addAction(extera, "Конфиденциальность", "Блокировка кодом, видимость номера и статуса", "›", () -> presentFragment(new org.telegram.ui.PrivacySettingsActivity()));
             addAction(extera, "Уведомления и звуки", "Звуки, вибрация и оповещения чатов", "›", () -> presentFragment(new org.telegram.ui.NotificationsSettingsActivity()));
             addAction(extera, "Данные и хранилище", "Кэш, загрузки и использование сети", "›", () -> presentFragment(new org.telegram.ui.DataSettingsActivity()));
             addAction(extera, "Устройства и сеансы", "Активные сеансы и вход с других устройств", "›", () -> presentFragment(new org.telegram.ui.SessionsActivity(0)));
@@ -352,7 +363,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
 
         animateSectionsNext = false;
         TextView done = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteGrayText2, false);
-        done.setText("LiquidGram " + BuildConfig.VERSION_NAME + " · FULL RELEASE");
+        done.setText("LiquidGram " + BuildConfig.VERSION_NAME);
         done.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
         dlp.setMargins(0, dp(6), 0, dp(12));
@@ -486,7 +497,13 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         alp.leftMargin = dp(4);
         row.addView(arrow, alp);
 
-        row.setOnClickListener(v -> presentFragment(new LiquidGramSettingsActivity(targetKey)));
+        row.setOnClickListener(v -> {
+            try { presentFragment(new LiquidGramSettingsActivity(targetKey)); }
+            catch (Throwable err) {
+                FileLog.e("LiquidGram: open section failed " + targetKey, err);
+                try { Toast.makeText(getContext(), "Не удалось открыть раздел", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+            }
+        });
     }
 
     private void buildHomeSectionButtons() {
@@ -503,14 +520,14 @@ public class LiquidGramSettingsActivity extends BaseFragment {
                 "Темы клиента, стилевые карточки акцента и автоцвет",
                 null, 28, 0xFFD946EF, "theme");
         addHomeButton(sectionBtnBox(), "Функции клиента",
-                "Темы, папки, язык, приватность, плавность и уведомления",
+                "Призрак, автоудаление, расширенные настройки и разделы клиента",
                 null, 13, 0xFF10B981, "extera");
         addHomeButton(sectionBtnBox(), "Обновления и о проекте",
                 "Проверка релизов, автоскачивание и GitHub",
-                "1.0.3", 16, 0xFF06B6D4, "update");
+                BuildConfig.VERSION_NAME, 16, 0xFF06B6D4, "update");
 
         TextView footer = makeText(getContext(), 12.5f, Theme.key_windowBackgroundWhiteGrayText2, false);
-        footer.setText("LiquidGram " + BuildConfig.VERSION_NAME + " · FULL RELEASE");
+        footer.setText("LiquidGram " + BuildConfig.VERSION_NAME);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
         flp.setMargins(0, dp(4), 0, dp(12));
@@ -904,7 +921,14 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             vlp.leftMargin = dp(10);
             row.addView(v, vlp);
         }
-        row.setOnClickListener(v -> onClick.run());
+        row.setOnClickListener(v -> {
+            try {
+                onClick.run();
+            } catch (Throwable err) {
+                FileLog.e("LiquidGram: settings action failed: " + title, err);
+                try { Toast.makeText(getContext(), "Не удалось открыть раздел: " + title, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+            }
+        });
     }
 
     private void addSlider(LinearLayout box, String title, float min, float max, float current, String suffix, boolean fps, IntConsumer cb) {
@@ -985,6 +1009,21 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         boolean dark = Theme.isCurrentThemeDark();
         if (glass) return dark ? "glass_dark" : "glass_light";
         return dark ? "dark" : "light";
+    }
+
+    private void toggleDayNightNow() {
+        try {
+            Theme.ThemeInfo ti = Theme.getActiveTheme();
+            String key = ti != null && ti.isDark() ? "Blue" : "Dark Blue";
+            Theme.ThemeInfo next = Theme.getTheme(key);
+            if (next != null) {
+                Theme.switchThemeWithReveal(next, false, -1, null);
+                Theme.turnOffAutoNight(this);
+                Theme.refreshThemeColors();
+            }
+        } catch (Throwable t) {
+            FileLog.e("LiquidGram: toggle day/night failed", t);
+        }
     }
 
     private void applyThemeMode(String mode) {

@@ -197,63 +197,117 @@ public final class LiquidGlassBridge {
     private static android.graphics.BitmapShader bubbleShader;
     private static android.graphics.Bitmap bubbleShaderBitmap;
 
-    /** Draws a fast LiquidGlass bubble: BitmapShader inside native bubble outline (no clipPath, zero Path allocs). */
+    private static android.graphics.Bitmap bubbleBlurredFrame;
+    private static android.graphics.RenderNode bubbleBlurNode;
+    private static long lastBubbleBlurMs = -1;
+    private static android.graphics.LinearGradient bubbleRimGradient;
+    private static float bubbleRimW = -1, bubbleRimH = -1, bubbleRimL = -1, bubbleRimT = -1;
+    private static boolean bubbleRimAccent = false, bubbleRimDark = true;
+
+    private static android.graphics.Bitmap getBubbleBlurredFrame(android.graphics.Bitmap frame) {
+        if (android.os.Build.VERSION.SDK_INT < 31 || frame == null || frame.isRecycled() || frame.getWidth() <= 0 || frame.getHeight() <= 0) {
+            return null;
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean sizeChanged = bubbleBlurredFrame == null || bubbleBlurredFrame.getWidth() != frame.getWidth() || bubbleBlurredFrame.getHeight() != frame.getHeight();
+        if (sizeChanged) {
+            bubbleBlurredFrame = android.graphics.Bitmap.createBitmap(frame.getWidth(), frame.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+            lastBubbleBlurMs = -1;
+        }
+        if (bubbleBlurredFrame.isRecycled()) return null;
+        if (sizeChanged || now - lastBubbleBlurMs > 90L) {
+            lastBubbleBlurMs = now;
+            try {
+                if (bubbleBlurNode == null) {
+                    bubbleBlurNode = new android.graphics.RenderNode("lgBubbleBlur");
+                    float r = Math.max(6f, frame.getWidth() * 0.025f);
+                    bubbleBlurNode.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP));
+                }
+                bubbleBlurNode.setPosition(0, 0, frame.getWidth(), frame.getHeight());
+                Canvas rc = bubbleBlurNode.beginRecording();
+                rc.drawBitmap(frame, 0, 0, null);
+                bubbleBlurNode.endRecording();
+                Canvas outC = new Canvas(bubbleBlurredFrame);
+                outC.drawColor(0xFF101828);
+                outC.drawRenderNode(bubbleBlurNode);
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+        return bubbleBlurredFrame;
+    }
+
+    /** Draws a true frosted LiquidGlass bubble: blurred wallpaper tint + glass veil + bright top refraction rim. */
     public static void drawGlassBubble(org.telegram.ui.ActionBar.MessageDrawable md, Canvas canvas, boolean out, boolean selected, float cellAlpha) {
         float a = Math.max(0f, Math.min(1f, cellAlpha));
         if (a <= 0.01f) return;
 
-        glassBubbleBasePaint.setStyle(android.graphics.Paint.Style.FILL);
-        glassBubbleBasePaint.setShader(null);
         android.graphics.Rect b = md.getBounds();
-        boolean drewBg = false;
+        LiquidWallpaperView wv = LiquidWallpaperEngine.get().getActiveWallpaperView();
+        android.graphics.Bitmap frame = LiquidWallpaperEngine.get().getCaptureBitmapSnapshot();
+        boolean drewFrosted = false;
 
-        if (b.width() > 0 && b.height() > 0) {
-            LiquidWallpaperView wv = LiquidWallpaperEngine.get().getActiveWallpaperView();
-            android.graphics.Bitmap frame = LiquidWallpaperEngine.get().getCaptureBitmapSnapshot();
-            if (frame != null && !frame.isRecycled() && wv != null && wv.getWidth() > 0 && wv.getHeight() > 0) {
-                try {
-                    canvas.getMatrix(bubbleCanvasMatrix);
-                    bubbleTmpPts[0] = b.left; bubbleTmpPts[1] = b.top;
-                    bubbleCanvasMatrix.mapPoints(bubbleTmpPts);
-                    float tx = bubbleTmpPts[0] - b.left, ty = bubbleTmpPts[1] - b.top;
-                    float rw = wv.getWidth(), rh = wv.getHeight();
-                    if (bubbleShader == null || bubbleShaderBitmap != frame) {
-                        bubbleShader = new android.graphics.BitmapShader(frame, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
-                        bubbleShaderBitmap = frame;
+        if (b.width() > 4 && b.height() > 4 && wv != null && wv.getWidth() > 0 && wv.getHeight() > 0) {
+            try {
+                android.graphics.Bitmap blurred = getBubbleBlurredFrame(frame);
+                if (blurred != null && !blurred.isRecycled()) {
+                    if (bubbleShader == null || bubbleShaderBitmap != blurred) {
+                        bubbleShader = new android.graphics.BitmapShader(blurred, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+                        bubbleShaderBitmap = blurred;
                     }
-                    // Maps bitmap coords -> draw coords so bubble aligns with full-screen wallpaper position.
-                    bubbleShaderMat.setScale(rw / frame.getWidth(), rh / frame.getHeight());
-                    bubbleShaderMat.postTranslate(-tx, -ty);
+                    // localMatrix maps bitmap -> draw coords: scale bitmap to bubble rect and place at (b.left, b.top)
+                    bubbleShaderMat.setScale(b.width() / (float) blurred.getWidth(), b.height() / (float) blurred.getHeight());
+                    bubbleShaderMat.postTranslate(b.left, b.top);
                     bubbleShader.setLocalMatrix(bubbleShaderMat);
+                    glassBubbleBasePaint.setStyle(android.graphics.Paint.Style.FILL);
+                    glassBubbleBasePaint.setAlpha(255);
+                    glassBubbleBasePaint.setColorFilter(null);
                     glassBubbleBasePaint.setShader(bubbleShader);
                     md.draw(canvas, glassBubbleBasePaint);
                     glassBubbleBasePaint.setShader(null);
-                    drewBg = true;
-                } catch (Throwable ignored) {
-                    glassBubbleBasePaint.setShader(null);
+                    drewFrosted = true;
                 }
+            } catch (Throwable ignored) {
+                glassBubbleBasePaint.setShader(null);
             }
         }
 
-        if (!drewBg) {
-            glassBubbleBasePaint.setColor(ColorUtils.setAlphaComponent(0xFF141E32, Math.round(0.66f * a * 255f)));
-            md.draw(canvas, glassBubbleBasePaint);
-        } else {
-            glassBubbleVeilPaint.setStyle(android.graphics.Paint.Style.FILL);
-            glassBubbleVeilPaint.setColor(ColorUtils.setAlphaComponent(0xFF0D1524, Math.round(0.46f * a * 255f)));
-            md.draw(canvas, glassBubbleVeilPaint);
-        }
-        if (out) {
-            int accent = LiquidGramConfig.get().getAccentColor();
-            glassBubbleTintPaint.setStyle(android.graphics.Paint.Style.FILL);
-            glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(accent, Math.round((selected ? 0.30f : 0.16f) * a * 255f)));
-            md.draw(canvas, glassBubbleTintPaint);
-        }
+        // Soft dark/bright glass veil (moderate transparency so it reads as glass, not solid paint)
+        glassBubbleVeilPaint.setStyle(android.graphics.Paint.Style.FILL);
+        glassBubbleVeilPaint.setShader(null);
+        boolean darkTheme = Theme.isCurrentThemeDark();
+        int veilColor = darkTheme ? 0xFF0B1322 : 0xFFF2F6FF;
+        float veilA = drewFrosted ? (out ? 0.28f : 0.34f) : (out ? 0.44f : 0.50f);
+        glassBubbleVeilPaint.setColor(ColorUtils.setAlphaComponent(veilColor, Math.round(veilA * a * 255f)));
+        md.draw(canvas, glassBubbleVeilPaint);
 
+        // Subtle accent glass tint (own messages a bit warmer/more accentuated, incoming also lightly tinted by glass accent)
+        int accent = LiquidGramConfig.get().getAccentColor();
+        glassBubbleTintPaint.setStyle(android.graphics.Paint.Style.FILL);
+        glassBubbleTintPaint.setShader(null);
+        float tintA = out ? (selected ? 0.26f : 0.18f) : (selected ? 0.18f : 0.07f);
+        glassBubbleTintPaint.setColor(ColorUtils.setAlphaComponent(accent, Math.round(tintA * a * 255f)));
+        md.draw(canvas, glassBubbleTintPaint);
+
+        // Top refraction rim: LinearGradient from bright top edge to faint bottom edge
         glassBubbleStrokePaint.setStyle(android.graphics.Paint.Style.STROKE);
-        glassBubbleStrokePaint.setStrokeWidth(AndroidUtilities.dp(1f));
-        glassBubbleStrokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round((selected ? 0.40f : 0.26f) * a * 255f)));
-        md.draw(canvas, glassBubbleStrokePaint);
+        glassBubbleStrokePaint.setStrokeWidth(AndroidUtilities.dp(1.15f));
+        int topAlpha = selected ? 0x99 : 0x70;
+        int botAlpha = selected ? 0x44 : 0x28;
+        int topCol = ColorUtils.setAlphaComponent(darkTheme ? 0xFFFFFFFF : 0xFFFFFFFF, Math.round(topAlpha / 255f * a * 255f));
+        int botCol = ColorUtils.setAlphaComponent(darkTheme ? 0xFFFFFFFF : accent, Math.round(botAlpha / 255f * a * 255f));
+        try {
+            android.graphics.LinearGradient lg = new android.graphics.LinearGradient(
+                    0, b.top, 0, b.bottom, topCol, botCol, android.graphics.Shader.TileMode.CLAMP);
+            glassBubbleStrokePaint.setColor(0xFFFFFFFF);
+            glassBubbleStrokePaint.setShader(lg);
+            md.draw(canvas, glassBubbleStrokePaint);
+            glassBubbleStrokePaint.setShader(null);
+        } catch (Throwable t) {
+            glassBubbleStrokePaint.setShader(null);
+            glassBubbleStrokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round(0.32f * a * 255f)));
+            md.draw(canvas, glassBubbleStrokePaint);
+        }
     }
 
     private static volatile boolean drawingGlassBubble;
