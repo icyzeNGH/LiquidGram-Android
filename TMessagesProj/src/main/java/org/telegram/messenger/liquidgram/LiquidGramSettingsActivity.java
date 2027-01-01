@@ -420,30 +420,17 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         }
     }
 
-    private class GlassBox extends LinearLayout {
-        private final org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable glassBg;
-
-        GlassBox(Context c) {
-            super(c);
-            setOrientation(LinearLayout.VERTICAL);
-            float a = Math.max(0.10f, Math.min(0.32f, LiquidGramConfig.get().getRowAlphaIdle() * 0.8f));
-            org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider cp =
-                    new org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed(resourceProvider, Theme.key_windowBackgroundWhite, a);
-            org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable d = getBaseSimpleGlass().factory.create(this, cp);
-            d.setRadius(dp(20));
-            d.setPadding(0);
-            glassBg = d;
-            setClipToOutline(true);
-        }
-
-        @Override
-        protected void dispatchDraw(android.graphics.Canvas canvas) {
-            if (glassBg != null) {
-                glassBg.setBounds(0, 0, getWidth(), getHeight());
-                glassBg.draw(canvas);
-            }
-            super.dispatchDraw(canvas);
-        }
+    private LinearLayout glassCardBox() {
+        LinearLayout box = new LinearLayout(getContext());
+        box.setOrientation(LinearLayout.VERTICAL);
+        float a = Math.max(0.12f, Math.min(0.28f, LiquidGramConfig.get().getRowAlphaIdle() * 0.9f));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhite), Math.round(a * 255f)));
+        bg.setCornerRadius(dp(20));
+        bg.setStroke(Math.max(1, dp(1f)), 0x3AFFFFFF);
+        box.setBackground(bg);
+        // NO setClipToOutline (avoids square corner clipping artifacts on hardware canvas)
+        return box;
     }
 
     private LinearLayout section(String key, String title) {
@@ -455,7 +442,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         header.setLetterSpacing(0.05f);
         if (sectionKey == null) content.addView(header);
 
-        LinearLayout box = new GlassBox(getContext());
+        LinearLayout box = glassCardBox();
         box.setTag("tg_section_card");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, sectionKey == null ? 0 : dp(6), 0, dp(12));
@@ -473,7 +460,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
 
 
     private LinearLayout sectionBtnBox() {
-        LinearLayout box = new GlassBox(getContext());
+        LinearLayout box = glassCardBox();
         box.setTag("tg_section_card");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(2), 0, dp(12));
