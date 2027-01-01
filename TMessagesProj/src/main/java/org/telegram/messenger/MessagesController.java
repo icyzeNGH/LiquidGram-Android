@@ -15895,6 +15895,10 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
+        if (org.telegram.messenger.liquidgram.LiquidSpy.isAntiDeleteEnabled()) {
+            org.telegram.messenger.liquidgram.LiquidSpy.recordSaved(dialogId, ids.size(), ids);
+            return;
+        }
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             AndroidUtilities.runOnUIThread(() -> {
                 getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
@@ -19494,6 +19498,10 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (arrayList == null) {
                         continue;
                     }
+                    if (org.telegram.messenger.liquidgram.LiquidSpy.isAntiDeleteEnabled()) {
+                        org.telegram.messenger.liquidgram.LiquidSpy.recordSaved(dialogId, arrayList.size(), arrayList);
+                        continue;
+                    }
                     getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
                     if (dialogId == 0) {
                         for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
@@ -19609,6 +19617,9 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         if (deletedMessages != null) {
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
+                if (org.telegram.messenger.liquidgram.LiquidSpy.isAntiDeleteEnabled()) {
+                    continue;
+                }
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
@@ -19643,6 +19654,9 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         if (clearHistoryMessages != null) {
             for (int a = 0, size = clearHistoryMessages.size(); a < size; a++) {
+                if (org.telegram.messenger.liquidgram.LiquidSpy.isAntiDeleteEnabled()) {
+                    continue;
+                }
                 long key = clearHistoryMessages.keyAt(a);
                 int id = clearHistoryMessages.valueAt(a);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {

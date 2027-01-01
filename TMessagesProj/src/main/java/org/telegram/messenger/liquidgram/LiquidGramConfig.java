@@ -173,6 +173,15 @@ public class LiquidGramConfig {
         return clamp(getFloat("glass_tint_alpha", 0.28f), 0.08f, 0.85f);
     }
 
+    public float getBubbleGlassAlpha() {
+        return clamp(getFloat("bubble_glass_alpha", 0.20f), 0.05f, 0.60f);
+    }
+
+    public void setBubbleGlassAlpha(float value) {
+        putFloat("bubble_glass_alpha", clamp(value, 0.05f, 0.60f));
+        notifyListeners();
+    }
+
     public void setGlassTintAlpha(float value) {
         putFloat("glass_tint_alpha", clamp(value, 0.08f, 0.85f));
         notifyListeners();

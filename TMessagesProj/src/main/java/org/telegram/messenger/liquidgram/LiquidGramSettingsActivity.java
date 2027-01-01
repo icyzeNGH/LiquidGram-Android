@@ -210,6 +210,7 @@ public class LiquidGramSettingsActivity extends BaseFragment {
             });
             addSlider(glass, "Прозрачность стекла", 10f, 80f, cfg.getGlassTintAlpha() * 100f, "%", false, v -> cfg.setGlassTintAlpha(v / 100f));
             addSlider(glass, "Плотность карточек", 15f, 85f, cfg.getRowAlphaIdle() * 100f, "%", false, v -> cfg.setRowAlphaIdle(v / 100f));
+            addSlider(glass, "Прозрачность стекла пузырей", 6f, 55f, cfg.getBubbleGlassAlpha() * 100f, "%", false, v -> cfg.setBubbleGlassAlpha(v / 100f));
         }
 
         // 3. Live wallpapers — PC-style grid + random / classic / fps
@@ -328,23 +329,31 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         // 5. ExteraGram settings — fully moved inside LiquidGram settings
         LinearLayout extera = section("extera", "ФУНКЦИИ КЛИЕНТА");
         if (extera != null) {
+            addSwitch(extera, "Шпион: сохранять удалённые", "Собеседник удаляет — сообщение остаётся у тебя в чате (и при очистке истории)",
+                    LiquidSpy.isAntiDeleteEnabled(), true, () -> LiquidSpy.setAntiDeleteEnabled(!LiquidSpy.isAntiDeleteEnabled()));
+            addSwitch(extera, "Уведомлять о сохранении", "Показывать всплывающую плашку, когда шпион сохранил удалённое",
+                    LiquidSpy.isNotifyEnabled(), true, () -> LiquidSpy.setNotifyEnabled(!LiquidSpy.isNotifyEnabled()));
+            addAction(extera, "Журнал шпиона", "Перехваченных за сессию: " + LiquidSpy.getSessionSaved() + " сообщений", "›", this::showSpyLog);
+
             addSwitch(extera, "Режим призрака", "Скрыть галочки прочтения, «печатает…» и онлайн",
                     LiquidGhostMode.isEnabled(), true, () -> LiquidGhostMode.setEnabled(!LiquidGhostMode.isEnabled()));
-            addAction(extera, "Тонкая настройка призрака", "Что именно скрывать: прочтение, набор, онлайн, истории", "›", () -> presentFragment(new LiquidGramSettingsActivity("ghost")));
-            addSwitch(extera, "Ночной режим", Theme.isCurrentThemeDark() ? "Сейчас включён — нажми для дневной" : "Сейчас выключен — нажми для тёмной",
-                    Theme.isCurrentThemeDark(), true, () -> toggleDayNightNow());
+            addSwitch(extera, "Не отмечать прочитанным", "Опция режима призрака", LiquidGhostMode.isBlockRead(), LiquidGhostMode.isEnabled(), () -> LiquidGhostMode.setOption("ghost_block_read", !LiquidGhostMode.isBlockRead()));
+            addSwitch(extera, "Не показывать «печатает…»", "Опция режима призрака", LiquidGhostMode.isBlockTyping(), LiquidGhostMode.isEnabled(), () -> LiquidGhostMode.setOption("ghost_block_typing", !LiquidGhostMode.isBlockTyping()));
+            addSwitch(extera, "Скрывать онлайн", "Опция режима призрака", LiquidGhostMode.isBlockOnline(), LiquidGhostMode.isEnabled(), () -> LiquidGhostMode.setOption("ghost_block_online", !LiquidGhostMode.isBlockOnline()));
 
-            addAction(extera, "Оформление и темы", "Ночная/дневная тема, цвета, стикеры и оформление чатов", "›", () -> presentFragment(new org.telegram.ui.ThemeActivity(org.telegram.ui.ThemeActivity.THEME_TYPE_BASIC)));
-            addAction(extera, "Автоудаление сообщений", "Штатный таймер автоматического удаления сообщений", "›", () -> presentFragment(new org.telegram.ui.AutoDeleteMessagesActivity()));
-            addAction(extera, "Настройки архивации", "Куда попадают новые и архивированные чаты", "›", () -> presentFragment(new org.telegram.ui.ArchiveSettingsActivity()));
-            addAction(extera, "Расширенные настройки Telegram", "Внутренние экспериментальные параметры клиента", "›", () -> presentFragment(new org.telegram.ui.DebugSettingsActivity()));
-            addAction(extera, "Плавность и производительность", "Частота анимаций и переключатели LiquidGlass Telegram", "›", () -> presentFragment(new org.telegram.ui.LiteModeSettingsActivity()));
-            addAction(extera, "Папки чатов", "Создание и настройка папок и фильтров чатов", "›", () -> presentFragment(new org.telegram.ui.FiltersSetupActivity()));
-            addAction(extera, "Язык интерфейса", "Выбор языка и переводы", "›", () -> presentFragment(new org.telegram.ui.LanguageSelectActivity()));
-            addAction(extera, "Конфиденциальность", "Блокировка кодом, видимость номера и статуса", "›", () -> presentFragment(new org.telegram.ui.PrivacySettingsActivity()));
-            addAction(extera, "Уведомления и звуки", "Звуки, вибрация и оповещения чатов", "›", () -> presentFragment(new org.telegram.ui.NotificationsSettingsActivity()));
-            addAction(extera, "Данные и хранилище", "Кэш, загрузки и использование сети", "›", () -> presentFragment(new org.telegram.ui.DataSettingsActivity()));
-            addAction(extera, "Устройства и сеансы", "Активные сеансы и вход с других устройств", "›", () -> presentFragment(new org.telegram.ui.SessionsActivity(0)));
+            addSwitch(extera, "Полный LiquidGlass", "Стеклянные панели и пузыри поверх живых обоев", cfgEx().isFullGlass(), true, () -> {
+                cfgEx().setFullGlass(!cfgEx().isFullGlass());
+                LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, cfgEx().isFullGlass());
+                LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, cfgEx().isFullGlass());
+                Theme.refreshThemeColors();
+            });
+            addSwitch(extera, "Живые обои на всех экранах", "Мгновенный переключатель фонов", cfgEx().isLiveWallpaperEverywhere(), true, () -> {
+                cfgEx().setLiveWallpaperEverywhere(!cfgEx().isLiveWallpaperEverywhere());
+                Theme.refreshThemeColors();
+                LiquidWallpaperEngine.get().refreshAllWallpaperViews();
+            });
+            addSwitch(extera, "Ночной режим", Theme.isCurrentThemeDark() ? "Включён — нажми для дневной темы" : "Выключен — нажми для тёмной темы",
+                    Theme.isCurrentThemeDark(), true, () -> toggleDayNightNow());
         }
 
         // 6. Updates & done
@@ -412,11 +421,12 @@ public class LiquidGramSettingsActivity extends BaseFragment {
 
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);
-        float a = Math.max(0.42f, Math.min(0.82f, LiquidGramConfig.get().getRowAlphaIdle() + 0.16f));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a));
-        bg.setCornerRadius(dp(16));
-        bg.setStroke(Math.max(1, dp(0.7f)), 0x2CFFFFFF);
+        float a = Math.max(0.16f, Math.min(0.42f, LiquidGramConfig.get().getRowAlphaIdle()));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a + 0.08f), Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a)});
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(Math.max(1, dp(1f)), 0x42FFFFFF);
         box.setBackground(bg);
         box.setClipToOutline(true);
         box.setPadding(0, dp(4), 0, dp(4));
@@ -440,10 +450,10 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(LinearLayout.VERTICAL);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        float a = Math.max(0.42f, Math.min(0.85f, LiquidGramConfig.get().getRowAlphaIdle() + 0.16f));
+        float a = Math.max(0.16f, Math.min(0.42f, LiquidGramConfig.get().getRowAlphaIdle()));
         bg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite), a));
-        bg.setCornerRadius(dp(16));
-        bg.setStroke(Math.max(1, dp(0.7f)), 0x2CFFFFFF);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(Math.max(1, dp(1f)), 0x42FFFFFF);
         box.setBackground(bg);
         box.setClipToOutline(true);
         box.setTag("tg_section_card");
@@ -520,8 +530,8 @@ public class LiquidGramSettingsActivity extends BaseFragment {
                 "Темы клиента, стилевые карточки акцента и автоцвет",
                 null, 28, 0xFFD946EF, "theme");
         addHomeButton(sectionBtnBox(), "Функции клиента",
-                "Призрак, автоудаление, расширенные настройки и разделы клиента",
-                null, 13, 0xFF10B981, "extera");
+                "Шпион удалённых, призрак и быстрые переключатели",
+                LiquidSpy.isAntiDeleteEnabled() ? "Шпион" : null, 13, 0xFF10B981, "extera");
         addHomeButton(sectionBtnBox(), "Обновления и о проекте",
                 "Проверка релизов, автоскачивание и GitHub",
                 BuildConfig.VERSION_NAME, 16, 0xFF06B6D4, "update");
@@ -1009,6 +1019,27 @@ public class LiquidGramSettingsActivity extends BaseFragment {
         boolean dark = Theme.isCurrentThemeDark();
         if (glass) return dark ? "glass_dark" : "glass_light";
         return dark ? "dark" : "light";
+    }
+
+    private static LiquidGramConfig cfgEx() {
+        return LiquidGramConfig.get();
+    }
+
+    private void showSpyLog() {
+        try {
+            java.util.ArrayList<String> lines = LiquidSpy.getLog();
+            String[] items = lines.isEmpty()
+                    ? new String[]{"Журнал пуст. Включи «Шпион: сохранять удалённые» — перехваченные сообщения остаются прямо в чате."}
+                    : lines.toArray(new String[0]);
+            new android.app.AlertDialog.Builder(getContext())
+                    .setTitle("Шпион — сохранено за сессию: " + LiquidSpy.getSessionSaved())
+                    .setItems(items, null)
+                    .setPositiveButton("Очистить журнал", (d, w) -> { LiquidSpy.clearLog(); rebuildContent(); })
+                    .setNegativeButton("Закрыть", null)
+                    .show();
+        } catch (Throwable err) {
+            FileLog.e("LiquidGram: showSpyLog failed", err);
+        }
     }
 
     private void toggleDayNightNow() {
